@@ -1,0 +1,95 @@
+import { cities, cityById, counties, countyByIso, countyDistanceKm, meta } from "./data";
+import { haversineKm } from "./distance";
+import { Matcher, type Guessable } from "./match";
+
+export type ModeKey = "grad" | "zupanija";
+
+export interface ModeItem extends Guessable {
+  /** Secondary line shown in lists/autocomplete. */
+  detail: string;
+}
+
+export interface ModeDef {
+  key: ModeKey;
+  tab: string;
+  /** "Pogodi tajanstveni grad" / "Pogodi tajanstvenu županiju". */
+  prompt: string;
+  /** Empty-list hint. */
+  emptyHint: string;
+  /** "grad" / "županija" — used in "Novi … za 05:12:33". */
+  nextLabel: string;
+  /** "Tajanstveni grad" / "Tajanstvena županija". */
+  mysteryNom: string;
+  placeholder: string;
+  notFound: (input: string) => string;
+  items: ModeItem[];
+  matcher: Matcher<ModeItem>;
+  maxKm: number;
+  seed: number;
+  distanceKm(a: string, b: string): number;
+  /** Extra facts revealed when the puzzle is solved. */
+  facts(id: string): string;
+}
+
+const fmtInt = (n: number) => n.toLocaleString("hr-HR");
+
+const cityItems: ModeItem[] = cities.map((c) => ({
+  id: c.id,
+  name: c.name,
+  aliases: c.aliases,
+  detail: countyByIso.get(c.county)!.name,
+}));
+
+const countyItems: ModeItem[] = counties.map((c) => ({
+  id: c.iso,
+  name: c.name,
+  aliases: [c.short, ...c.aliases],
+  detail: `sjedište: ${c.seat}`,
+}));
+
+export const MODES: Record<ModeKey, ModeDef> = {
+  grad: {
+    key: "grad",
+    tab: "Grad dana",
+    prompt: "Pogodi tajanstveni grad",
+    emptyHint: "Još nema pokušaja. Upiši bilo koji od 128 gradova!",
+    nextLabel: "Novi grad",
+    mysteryNom: "Tajanstveni grad",
+    placeholder: "Upiši ime grada…",
+    notFound: (s) => `„${s}” nije među 128 gradova Hrvatske.`,
+    items: cityItems,
+    matcher: new Matcher(cityItems),
+    maxKm: meta.cityMaxKm,
+    seed: 0x5eed_c17e,
+    distanceKm(a, b) {
+      const x = cityById.get(a)!;
+      const y = cityById.get(b)!;
+      return a === b ? 0 : haversineKm(x.lat, x.lon, y.lat, y.lon);
+    },
+    facts(id) {
+      const c = cityById.get(id)!;
+      const county = countyByIso.get(c.county)!;
+      const pop = c.pop ? ` · ${fmtInt(c.pop)} stanovnika` : "";
+      return `${county.name}${pop}`;
+    },
+  },
+  zupanija: {
+    key: "zupanija",
+    tab: "Županija dana",
+    prompt: "Pogodi tajanstvenu županiju",
+    emptyHint: "Još nema pokušaja. Upiši bilo koju od 21 županije!",
+    nextLabel: "Nova županija",
+    mysteryNom: "Tajanstvena županija",
+    placeholder: "Upiši ime županije…",
+    notFound: (s) => `„${s}” nije hrvatska županija.`,
+    items: countyItems,
+    matcher: new Matcher(countyItems),
+    maxKm: meta.countyMaxKm,
+    seed: 0x2a9a_0021,
+    distanceKm: (a, b) => countyDistanceKm(a, b),
+    facts(id) {
+      const c = countyByIso.get(id)!;
+      return `Sjedište: ${c.seat} · ${fmtInt(c.areaKm2)} km² · ${c.cities} ${c.cities === 1 ? "grad" : c.cities < 5 ? "grada" : "gradova"}`;
+    },
+  },
+};

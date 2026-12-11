@@ -1,0 +1,1341 @@
+[
+ {
+  "id": "bakar",
+  "name": "Bakar",
+  "county": "HR-08",
+  "lau": "HR_00043",
+  "lat": 45.31667,
+  "lon": 14.53333,
+  "pop": 7573,
+  "aliases": []
+ },
+ {
+  "id": "beli-manastir",
+  "name": "Beli Manastir",
+  "county": "HR-14",
+  "lau": "HR_00132",
+  "lat": 45.76667,
+  "lon": 18.6,
+  "pop": 7973,
+  "aliases": []
+ },
+ {
+  "id": "belisce",
+  "name": "Belišće",
+  "county": "HR-14",
+  "lau": "HR_00167",
+  "lat": 45.6825,
+  "lon": 18.40694,
+  "pop": 8884,
+  "aliases": []
+ },
+ {
+  "id": "benkovac",
+  "name": "Benkovac",
+  "county": "HR-13",
+  "lau": "HR_00175",
+  "lat": 44.03444,
+  "lon": 15.61278,
+  "pop": 9680,
+  "aliases": []
+ },
+ {
+  "id": "biograd-na-moru",
+  "name": "Biograd na Moru",
+  "county": "HR-13",
+  "lau": "HR_00221",
+  "lat": 43.93333,
+  "lon": 15.43333,
+  "pop": 5601,
+  "aliases": [
+   "Biograd"
+  ]
+ },
+ {
+  "id": "bjelovar",
+  "name": "Bjelovar",
+  "county": "HR-07",
+  "lau": "HR_00248",
+  "lat": 45.89889,
+  "lon": 16.84222,
+  "pop": 36316,
+  "aliases": []
+ },
+ {
+  "id": "buje",
+  "name": "Buje",
+  "county": "HR-18",
+  "lau": "HR_00426",
+  "lat": 45.4,
+  "lon": 13.65,
+  "pop": 4441,
+  "aliases": [
+   "Buie"
+  ]
+ },
+ {
+  "id": "buzet",
+  "name": "Buzet",
+  "county": "HR-18",
+  "lau": "HR_00434",
+  "lat": 45.40722,
+  "lon": 13.96472,
+  "pop": 5999,
+  "aliases": [
+   "Pinguente"
+  ]
+ },
+ {
+  "id": "cres",
+  "name": "Cres",
+  "county": "HR-08",
+  "lau": "HR_00523",
+  "lat": 44.96028,
+  "lon": 14.40806,
+  "pop": 2716,
+  "aliases": []
+ },
+ {
+  "id": "crikvenica",
+  "name": "Crikvenica",
+  "county": "HR-08",
+  "lau": "HR_00531",
+  "lat": 45.17373,
+  "lon": 14.69236,
+  "pop": 9980,
+  "aliases": []
+ },
+ {
+  "id": "cabar",
+  "name": "Čabar",
+  "county": "HR-08",
+  "lau": "HR_00558",
+  "lat": 45.59639,
+  "lon": 14.64583,
+  "pop": 3226,
+  "aliases": []
+ },
+ {
+  "id": "cakovec",
+  "name": "Čakovec",
+  "county": "HR-20",
+  "lau": "HR_00604",
+  "lat": 46.38333,
+  "lon": 16.43333,
+  "pop": 27122,
+  "aliases": []
+ },
+ {
+  "id": "cazma",
+  "name": "Čazma",
+  "county": "HR-07",
+  "lau": "HR_00639",
+  "lat": 45.74917,
+  "lon": 16.61444,
+  "pop": 6930,
+  "aliases": []
+ },
+ {
+  "id": "daruvar",
+  "name": "Daruvar",
+  "county": "HR-07",
+  "lau": "HR_00671",
+  "lat": 45.6,
+  "lon": 17.21667,
+  "pop": 10105,
+  "aliases": []
+ },
+ {
+  "id": "delnice",
+  "name": "Delnice",
+  "county": "HR-08",
+  "lau": "HR_00698",
+  "lat": 45.4,
+  "lon": 14.8,
+  "pop": 5135,
+  "aliases": []
+ },
+ {
+  "id": "donja-stubica",
+  "name": "Donja Stubica",
+  "county": "HR-02",
+  "lau": "HR_00795",
+  "lat": 45.98333,
+  "lon": 15.96667,
+  "pop": 5326,
+  "aliases": []
+ },
+ {
+  "id": "donji-miholjac",
+  "name": "Donji Miholjac",
+  "county": "HR-14",
+  "lau": "HR_00868",
+  "lat": 45.75,
+  "lon": 18.15,
+  "pop": 8031,
+  "aliases": [
+   "Miholjac"
+  ]
+ },
+ {
+  "id": "drnis",
+  "name": "Drniš",
+  "county": "HR-15",
+  "lau": "HR_00957",
+  "lat": 43.86056,
+  "lon": 16.15694,
+  "pop": 6276,
+  "aliases": []
+ },
+ {
+  "id": "dubrovnik",
+  "name": "Dubrovnik",
+  "county": "HR-19",
+  "lau": "HR_00981",
+  "lat": 42.64028,
+  "lon": 18.10833,
+  "pop": 41562,
+  "aliases": []
+ },
+ {
+  "id": "duga-resa",
+  "name": "Duga Resa",
+  "county": "HR-04",
+  "lau": "HR_00990",
+  "lat": 45.44722,
+  "lon": 15.49583,
+  "pop": 10212,
+  "aliases": []
+ },
+ {
+  "id": "dugo-selo",
+  "name": "Dugo Selo",
+  "county": "HR-01",
+  "lau": "HR_01015",
+  "lat": 45.8,
+  "lon": 16.23333,
+  "pop": 17676,
+  "aliases": []
+ },
+ {
+  "id": "dakovo",
+  "name": "Đakovo",
+  "county": "HR-14",
+  "lau": "HR_01031",
+  "lat": 45.3,
+  "lon": 18.4,
+  "pop": 23577,
+  "aliases": [
+   "Djakovo",
+   "Dakovo"
+  ]
+ },
+ {
+  "id": "durdevac",
+  "name": "Đurđevac",
+  "county": "HR-06",
+  "lau": "HR_01074",
+  "lat": 46.03333,
+  "lon": 17.06667,
+  "pop": 7378,
+  "aliases": [
+   "Djurdjevac",
+   "Durdevac"
+  ]
+ },
+ {
+  "id": "garesnica",
+  "name": "Garešnica",
+  "county": "HR-07",
+  "lau": "HR_01198",
+  "lat": 45.57417,
+  "lon": 16.94083,
+  "pop": 8624,
+  "aliases": []
+ },
+ {
+  "id": "glina",
+  "name": "Glina",
+  "county": "HR-03",
+  "lau": "HR_01210",
+  "lat": 45.33833,
+  "lon": 16.09111,
+  "pop": 7116,
+  "aliases": []
+ },
+ {
+  "id": "gospic",
+  "name": "Gospić",
+  "county": "HR-09",
+  "lau": "HR_01309",
+  "lat": 44.54694,
+  "lon": 15.37444,
+  "pop": 11502,
+  "aliases": []
+ },
+ {
+  "id": "grubisno-polje",
+  "name": "Grubišno Polje",
+  "county": "HR-07",
+  "lau": "HR_01392",
+  "lat": 45.70222,
+  "lon": 17.1725,
+  "pop": 5367,
+  "aliases": []
+ },
+ {
+  "id": "hrvatska-kostajnica",
+  "name": "Hrvatska Kostajnica",
+  "county": "HR-03",
+  "lau": "HR_01503",
+  "lat": 45.23333,
+  "lon": 16.53333,
+  "pop": 1879,
+  "aliases": [
+   "Kostajnica"
+  ]
+ },
+ {
+  "id": "hvar",
+  "name": "Hvar",
+  "county": "HR-17",
+  "lau": "HR_01538",
+  "lat": 43.17139,
+  "lon": 16.44194,
+  "pop": 3979,
+  "aliases": []
+ },
+ {
+  "id": "ilok",
+  "name": "Ilok",
+  "county": "HR-16",
+  "lau": "HR_01546",
+  "lat": 45.2225,
+  "lon": 19.37278,
+  "pop": 5045,
+  "aliases": []
+ },
+ {
+  "id": "imotski",
+  "name": "Imotski",
+  "county": "HR-17",
+  "lau": "HR_01554",
+  "lat": 43.45,
+  "lon": 17.21667,
+  "pop": 9153,
+  "aliases": []
+ },
+ {
+  "id": "ivanec",
+  "name": "Ivanec",
+  "county": "HR-05",
+  "lau": "HR_01562",
+  "lat": 46.21667,
+  "lon": 16.11667,
+  "pop": 12723,
+  "aliases": []
+ },
+ {
+  "id": "ivanic-grad",
+  "name": "Ivanić-Grad",
+  "county": "HR-01",
+  "lau": "HR_01589",
+  "lat": 45.70806,
+  "lon": 16.39472,
+  "pop": 12982,
+  "aliases": [
+   "Ivanić"
+  ]
+ },
+ {
+  "id": "jastrebarsko",
+  "name": "Jastrebarsko",
+  "county": "HR-01",
+  "lau": "HR_01694",
+  "lat": 45.66667,
+  "lon": 15.65,
+  "pop": 14562,
+  "aliases": [
+   "Jaska"
+  ]
+ },
+ {
+  "id": "karlovac",
+  "name": "Karlovac",
+  "county": "HR-04",
+  "lau": "HR_01791",
+  "lat": 45.49306,
+  "lon": 15.55583,
+  "pop": 49377,
+  "aliases": []
+ },
+ {
+  "id": "kastav",
+  "name": "Kastav",
+  "county": "HR-08",
+  "lau": "HR_01805",
+  "lat": 45.37257,
+  "lon": 14.34898,
+  "pop": 10202,
+  "aliases": []
+ },
+ {
+  "id": "kastela",
+  "name": "Kaštela",
+  "county": "HR-17",
+  "lau": "HR_01813",
+  "lat": 43.54833,
+  "lon": 16.33833,
+  "pop": 37794,
+  "aliases": []
+ },
+ {
+  "id": "klanjec",
+  "name": "Klanjec",
+  "county": "HR-02",
+  "lau": "HR_01872",
+  "lat": 46.05111,
+  "lon": 15.74306,
+  "pop": 2548,
+  "aliases": []
+ },
+ {
+  "id": "knin",
+  "name": "Knin",
+  "county": "HR-15",
+  "lau": "HR_01961",
+  "lat": 44.03333,
+  "lon": 16.18333,
+  "pop": 11633,
+  "aliases": []
+ },
+ {
+  "id": "komiza",
+  "name": "Komiža",
+  "county": "HR-17",
+  "lau": "HR_01970",
+  "lat": 43.04361,
+  "lon": 16.08944,
+  "pop": 1394,
+  "aliases": []
+ },
+ {
+  "id": "koprivnica",
+  "name": "Koprivnica",
+  "county": "HR-06",
+  "lau": "HR_02011",
+  "lat": 46.15,
+  "lon": 16.81667,
+  "pop": 28580,
+  "aliases": []
+ },
+ {
+  "id": "korcula",
+  "name": "Korčula",
+  "county": "HR-19",
+  "lau": "HR_02046",
+  "lat": 42.95,
+  "lon": 17.11667,
+  "pop": 5415,
+  "aliases": []
+ },
+ {
+  "id": "kraljevica",
+  "name": "Kraljevica",
+  "county": "HR-08",
+  "lau": "HR_02097",
+  "lat": 45.27413,
+  "lon": 14.56826,
+  "pop": 4066,
+  "aliases": []
+ },
+ {
+  "id": "krapina",
+  "name": "Krapina",
+  "county": "HR-02",
+  "lau": "HR_02119",
+  "lat": 46.15889,
+  "lon": 15.87444,
+  "pop": 11530,
+  "aliases": []
+ },
+ {
+  "id": "krizevci",
+  "name": "Križevci",
+  "county": "HR-06",
+  "lau": "HR_02143",
+  "lat": 46.03333,
+  "lon": 16.53333,
+  "pop": 18949,
+  "aliases": []
+ },
+ {
+  "id": "krk",
+  "name": "Krk",
+  "county": "HR-08",
+  "lau": "HR_02151",
+  "lat": 45.02611,
+  "lon": 14.57556,
+  "pop": 6816,
+  "aliases": []
+ },
+ {
+  "id": "kutina",
+  "name": "Kutina",
+  "county": "HR-03",
+  "lau": "HR_02208",
+  "lat": 45.47915,
+  "lon": 16.77681,
+  "pop": 19601,
+  "aliases": []
+ },
+ {
+  "id": "kutjevo",
+  "name": "Kutjevo",
+  "county": "HR-11",
+  "lau": "HR_02216",
+  "lat": 45.42583,
+  "lon": 17.88333,
+  "pop": 4870,
+  "aliases": []
+ },
+ {
+  "id": "labin",
+  "name": "Labin",
+  "county": "HR-18",
+  "lau": "HR_02224",
+  "lat": 45.08333,
+  "lon": 14.11667,
+  "pop": 10424,
+  "aliases": [
+   "Albona"
+  ]
+ },
+ {
+  "id": "lepoglava",
+  "name": "Lepoglava",
+  "county": "HR-05",
+  "lau": "HR_02291",
+  "lat": 46.2,
+  "lon": 16.03333,
+  "pop": 6945,
+  "aliases": []
+ },
+ {
+  "id": "lipik",
+  "name": "Lipik",
+  "county": "HR-11",
+  "lau": "HR_02313",
+  "lat": 45.41417,
+  "lon": 17.16111,
+  "pop": 5127,
+  "aliases": []
+ },
+ {
+  "id": "ludbreg",
+  "name": "Ludbreg",
+  "county": "HR-05",
+  "lau": "HR_02445",
+  "lat": 46.25,
+  "lon": 16.60167,
+  "pop": 8477,
+  "aliases": []
+ },
+ {
+  "id": "makarska",
+  "name": "Makarska",
+  "county": "HR-17",
+  "lau": "HR_02496",
+  "lat": 43.29306,
+  "lon": 17.02,
+  "pop": 13301,
+  "aliases": []
+ },
+ {
+  "id": "mali-losinj",
+  "name": "Mali Lošinj",
+  "county": "HR-08",
+  "lau": "HR_02526",
+  "lat": 44.53389,
+  "lon": 14.46806,
+  "pop": 7537,
+  "aliases": [
+   "Lošinj"
+  ]
+ },
+ {
+  "id": "metkovic",
+  "name": "Metković",
+  "county": "HR-19",
+  "lau": "HR_02640",
+  "lat": 43.05,
+  "lon": 17.65,
+  "pop": 15235,
+  "aliases": []
+ },
+ {
+  "id": "mursko-sredisce",
+  "name": "Mursko Središće",
+  "county": "HR-20",
+  "lau": "HR_02763",
+  "lat": 46.5,
+  "lon": 16.43333,
+  "pop": 5855,
+  "aliases": [
+   "Mursko"
+  ]
+ },
+ {
+  "id": "nasice",
+  "name": "Našice",
+  "county": "HR-14",
+  "lau": "HR_02780",
+  "lat": 45.48333,
+  "lon": 18.1,
+  "pop": 14291,
+  "aliases": []
+ },
+ {
+  "id": "nin",
+  "name": "Nin",
+  "county": "HR-13",
+  "lau": "HR_02828",
+  "lat": 44.23972,
+  "lon": 15.18111,
+  "pop": 2705,
+  "aliases": []
+ },
+ {
+  "id": "nova-gradiska",
+  "name": "Nova Gradiška",
+  "county": "HR-12",
+  "lau": "HR_02844",
+  "lat": 45.25,
+  "lon": 17.38333,
+  "pop": 11690,
+  "aliases": [
+   "Gradiška"
+  ]
+ },
+ {
+  "id": "novalja",
+  "name": "Novalja",
+  "county": "HR-09",
+  "lau": "HR_02887",
+  "lat": 44.55,
+  "lon": 14.88333,
+  "pop": 3680,
+  "aliases": []
+ },
+ {
+  "id": "novi-marof",
+  "name": "Novi Marof",
+  "county": "HR-05",
+  "lau": "HR_02895",
+  "lat": 46.16667,
+  "lon": 16.33333,
+  "pop": 11795,
+  "aliases": [
+   "Marof"
+  ]
+ },
+ {
+  "id": "novi-vinodolski",
+  "name": "Novi Vinodolski",
+  "county": "HR-08",
+  "lau": "HR_02909",
+  "lat": 45.12787,
+  "lon": 14.79017,
+  "pop": 4328,
+  "aliases": []
+ },
+ {
+  "id": "novigrad",
+  "name": "Novigrad",
+  "county": "HR-18",
+  "lau": "HR_02917",
+  "lat": 45.32,
+  "lon": 13.56,
+  "pop": 3889,
+  "aliases": [
+   "Cittanova"
+  ]
+ },
+ {
+  "id": "novska",
+  "name": "Novska",
+  "county": "HR-03",
+  "lau": "HR_02933",
+  "lat": 45.33333,
+  "lon": 16.98333,
+  "pop": 11137,
+  "aliases": []
+ },
+ {
+  "id": "obrovac",
+  "name": "Obrovac",
+  "county": "HR-13",
+  "lau": "HR_02968",
+  "lat": 44.19917,
+  "lon": 15.68167,
+  "pop": 3453,
+  "aliases": []
+ },
+ {
+  "id": "ogulin",
+  "name": "Ogulin",
+  "county": "HR-04",
+  "lau": "HR_02976",
+  "lat": 45.26686,
+  "lon": 15.22477,
+  "pop": 12246,
+  "aliases": []
+ },
+ {
+  "id": "omis",
+  "name": "Omiš",
+  "county": "HR-17",
+  "lau": "HR_03000",
+  "lat": 43.483,
+  "lon": 16.75,
+  "pop": 14139,
+  "aliases": []
+ },
+ {
+  "id": "opatija",
+  "name": "Opatija",
+  "county": "HR-08",
+  "lau": "HR_03026",
+  "lat": 45.33472,
+  "lon": 14.30694,
+  "pop": 10619,
+  "aliases": []
+ },
+ {
+  "id": "opuzen",
+  "name": "Opuzen",
+  "county": "HR-19",
+  "lau": "HR_03069",
+  "lat": 43.0175,
+  "lon": 17.56278,
+  "pop": 2838,
+  "aliases": []
+ },
+ {
+  "id": "orahovica",
+  "name": "Orahovica",
+  "county": "HR-10",
+  "lau": "HR_03077",
+  "lat": 45.54,
+  "lon": 17.88472,
+  "pop": 4537,
+  "aliases": []
+ },
+ {
+  "id": "oroslavje",
+  "name": "Oroslavje",
+  "county": "HR-02",
+  "lau": "HR_03115",
+  "lat": 45.99611,
+  "lon": 15.91444,
+  "pop": 5834,
+  "aliases": []
+ },
+ {
+  "id": "osijek",
+  "name": "Osijek",
+  "county": "HR-14",
+  "lau": "HR_03123",
+  "lat": 45.56028,
+  "lon": 18.67028,
+  "pop": 96313,
+  "aliases": []
+ },
+ {
+  "id": "otocac",
+  "name": "Otočac",
+  "county": "HR-09",
+  "lau": "HR_03131",
+  "lat": 44.86972,
+  "lon": 15.23722,
+  "pop": 8332,
+  "aliases": []
+ },
+ {
+  "id": "otok",
+  "name": "Otok",
+  "county": "HR-16",
+  "lau": "HR_05355",
+  "lat": 45.14667,
+  "lon": 18.88389,
+  "pop": 4899,
+  "aliases": []
+ },
+ {
+  "id": "ozalj",
+  "name": "Ozalj",
+  "county": "HR-04",
+  "lau": "HR_03158",
+  "lat": 45.61278,
+  "lon": 15.47694,
+  "pop": 5837,
+  "aliases": []
+ },
+ {
+  "id": "pag",
+  "name": "Pag",
+  "county": "HR-13",
+  "lau": "HR_03166",
+  "lat": 44.4435,
+  "lon": 15.0545,
+  "pop": 3175,
+  "aliases": []
+ },
+ {
+  "id": "pakrac",
+  "name": "Pakrac",
+  "county": "HR-11",
+  "lau": "HR_03182",
+  "lat": 45.43889,
+  "lon": 17.19167,
+  "pop": 7086,
+  "aliases": []
+ },
+ {
+  "id": "pazin",
+  "name": "Pazin",
+  "county": "HR-18",
+  "lau": "HR_03212",
+  "lat": 45.23917,
+  "lon": 13.93861,
+  "pop": 8279,
+  "aliases": [
+   "Pisino"
+  ]
+ },
+ {
+  "id": "petrinja",
+  "name": "Petrinja",
+  "county": "HR-03",
+  "lau": "HR_03280",
+  "lat": 45.4375,
+  "lon": 16.29,
+  "pop": 19950,
+  "aliases": []
+ },
+ {
+  "id": "pleternica",
+  "name": "Pleternica",
+  "county": "HR-11",
+  "lau": "HR_03344",
+  "lat": 45.28639,
+  "lon": 17.80194,
+  "pop": 9138,
+  "aliases": []
+ },
+ {
+  "id": "ploce",
+  "name": "Ploče",
+  "county": "HR-19",
+  "lau": "HR_03352",
+  "lat": 43.0525,
+  "lon": 17.43667,
+  "pop": 8220,
+  "aliases": []
+ },
+ {
+  "id": "popovaca",
+  "name": "Popovača",
+  "county": "HR-03",
+  "lau": "HR_03476",
+  "lat": 45.5697,
+  "lon": 16.625,
+  "pop": 10255,
+  "aliases": []
+ },
+ {
+  "id": "porec",
+  "name": "Poreč",
+  "county": "HR-18",
+  "lau": "HR_03484",
+  "lat": 45.22717,
+  "lon": 13.59522,
+  "pop": 16607,
+  "aliases": [
+   "Parenzo"
+  ]
+ },
+ {
+  "id": "pozega",
+  "name": "Požega",
+  "county": "HR-11",
+  "lau": "HR_03514",
+  "lat": 45.33139,
+  "lon": 17.67444,
+  "pop": 22294,
+  "aliases": []
+ },
+ {
+  "id": "pregrada",
+  "name": "Pregrada",
+  "county": "HR-02",
+  "lau": "HR_03522",
+  "lat": 46.16417,
+  "lon": 15.75083,
+  "pop": 5927,
+  "aliases": []
+ },
+ {
+  "id": "prelog",
+  "name": "Prelog",
+  "county": "HR-20",
+  "lau": "HR_03557",
+  "lat": 46.335,
+  "lon": 16.615,
+  "pop": 7027,
+  "aliases": []
+ },
+ {
+  "id": "pula",
+  "name": "Pula",
+  "county": "HR-18",
+  "lau": "HR_03590",
+  "lat": 44.87028,
+  "lon": 13.84556,
+  "pop": 52220,
+  "aliases": [
+   "Pola"
+  ]
+ },
+ {
+  "id": "rab",
+  "name": "Rab",
+  "county": "HR-08",
+  "lau": "HR_03638",
+  "lat": 44.75698,
+  "lon": 14.75996,
+  "pop": 7161,
+  "aliases": []
+ },
+ {
+  "id": "rijeka",
+  "name": "Rijeka",
+  "county": "HR-08",
+  "lau": "HR_03735",
+  "lat": 45.33333,
+  "lon": 14.43333,
+  "pop": 107964,
+  "aliases": []
+ },
+ {
+  "id": "rovinj",
+  "name": "Rovinj",
+  "county": "HR-18",
+  "lau": "HR_03743",
+  "lat": 45.08333,
+  "lon": 13.63333,
+  "pop": 12968,
+  "aliases": [
+   "Rovigno"
+  ]
+ },
+ {
+  "id": "samobor",
+  "name": "Samobor",
+  "county": "HR-01",
+  "lau": "HR_03808",
+  "lat": 45.80109,
+  "lon": 15.71105,
+  "pop": 37435,
+  "aliases": []
+ },
+ {
+  "id": "senj",
+  "name": "Senj",
+  "county": "HR-09",
+  "lau": "HR_03875",
+  "lat": 44.99028,
+  "lon": 14.90139,
+  "pop": 5973,
+  "aliases": []
+ },
+ {
+  "id": "sinj",
+  "name": "Sinj",
+  "county": "HR-17",
+  "lau": "HR_03891",
+  "lat": 43.70167,
+  "lon": 16.63694,
+  "pop": 23452,
+  "aliases": []
+ },
+ {
+  "id": "sisak",
+  "name": "Sisak",
+  "county": "HR-03",
+  "lau": "HR_03913",
+  "lat": 45.48722,
+  "lon": 16.37611,
+  "pop": 40121,
+  "aliases": []
+ },
+ {
+  "id": "skradin",
+  "name": "Skradin",
+  "county": "HR-15",
+  "lau": "HR_03948",
+  "lat": 43.81667,
+  "lon": 15.92222,
+  "pop": 3349,
+  "aliases": []
+ },
+ {
+  "id": "slatina",
+  "name": "Slatina",
+  "county": "HR-10",
+  "lau": "HR_03956",
+  "lat": 45.7,
+  "lon": 17.7,
+  "pop": 11503,
+  "aliases": []
+ },
+ {
+  "id": "slavonski-brod",
+  "name": "Slavonski Brod",
+  "county": "HR-12",
+  "lau": "HR_03964",
+  "lat": 45.15528,
+  "lon": 18.01444,
+  "pop": 49891,
+  "aliases": [
+   "Brod",
+   "Sl. Brod",
+   "Sl Brod"
+  ]
+ },
+ {
+  "id": "slunj",
+  "name": "Slunj",
+  "county": "HR-04",
+  "lau": "HR_04006",
+  "lat": 45.11556,
+  "lon": 15.58472,
+  "pop": 4224,
+  "aliases": []
+ },
+ {
+  "id": "solin",
+  "name": "Solin",
+  "county": "HR-17",
+  "lau": "HR_04065",
+  "lat": 43.53167,
+  "lon": 16.49472,
+  "pop": 24862,
+  "aliases": []
+ },
+ {
+  "id": "split",
+  "name": "Split",
+  "county": "HR-17",
+  "lau": "HR_04090",
+  "lat": 43.51,
+  "lon": 16.44,
+  "pop": 160577,
+  "aliases": []
+ },
+ {
+  "id": "stari-grad",
+  "name": "Stari Grad",
+  "county": "HR-17",
+  "lau": "HR_04138",
+  "lat": 43.19093,
+  "lon": 16.59421,
+  "pop": 2772,
+  "aliases": []
+ },
+ {
+  "id": "supetar",
+  "name": "Supetar",
+  "county": "HR-17",
+  "lau": "HR_04278",
+  "lat": 43.38444,
+  "lon": 16.55528,
+  "pop": 4325,
+  "aliases": []
+ },
+ {
+  "id": "sveta-nedelja",
+  "name": "Sveta Nedelja",
+  "county": "HR-01",
+  "lau": "HR_04367",
+  "lat": 45.8,
+  "lon": 15.78333,
+  "pop": 18221,
+  "aliases": [
+   "Sv. Nedelja",
+   "Sv Nedelja"
+  ]
+ },
+ {
+  "id": "sveti-ivan-zelina",
+  "name": "Sveti Ivan Zelina",
+  "county": "HR-01",
+  "lau": "HR_04294",
+  "lat": 45.95,
+  "lon": 16.23333,
+  "pop": 14602,
+  "aliases": [
+   "Zelina",
+   "Sv. Ivan Zelina",
+   "Sv Ivan Zelina"
+  ]
+ },
+ {
+  "id": "sibenik",
+  "name": "Šibenik",
+  "county": "HR-15",
+  "lau": "HR_04448",
+  "lat": 43.73389,
+  "lon": 15.89556,
+  "pop": 42599,
+  "aliases": []
+ },
+ {
+  "id": "trilj",
+  "name": "Trilj",
+  "county": "HR-17",
+  "lau": "HR_04600",
+  "lat": 43.61667,
+  "lon": 16.71667,
+  "pop": 8182,
+  "aliases": []
+ },
+ {
+  "id": "trogir",
+  "name": "Trogir",
+  "county": "HR-17",
+  "lau": "HR_04634",
+  "lat": 43.51667,
+  "lon": 16.25,
+  "pop": 12393,
+  "aliases": []
+ },
+ {
+  "id": "umag",
+  "name": "Umag",
+  "county": "HR-18",
+  "lau": "HR_04685",
+  "lat": 45.43361,
+  "lon": 13.51722,
+  "pop": 12699,
+  "aliases": [
+   "Umago"
+  ]
+ },
+ {
+  "id": "valpovo",
+  "name": "Valpovo",
+  "county": "HR-14",
+  "lau": "HR_04715",
+  "lat": 45.65,
+  "lon": 18.41667,
+  "pop": 9784,
+  "aliases": []
+ },
+ {
+  "id": "varazdin",
+  "name": "Varaždin",
+  "county": "HR-05",
+  "lau": "HR_04723",
+  "lat": 46.30806,
+  "lon": 16.33778,
+  "pop": 43782,
+  "aliases": []
+ },
+ {
+  "id": "varazdinske-toplice",
+  "name": "Varaždinske Toplice",
+  "county": "HR-05",
+  "lau": "HR_04731",
+  "lat": 46.20806,
+  "lon": 16.42139,
+  "pop": 5537,
+  "aliases": []
+ },
+ {
+  "id": "velika-gorica",
+  "name": "Velika Gorica",
+  "county": "HR-01",
+  "lau": "HR_05410",
+  "lat": 45.7,
+  "lon": 16.06667,
+  "pop": 61075,
+  "aliases": [
+   "Gorica"
+  ]
+ },
+ {
+  "id": "vinkovci",
+  "name": "Vinkovci",
+  "county": "HR-16",
+  "lau": "HR_04871",
+  "lat": 45.28333,
+  "lon": 18.8,
+  "pop": 30842,
+  "aliases": []
+ },
+ {
+  "id": "virovitica",
+  "name": "Virovitica",
+  "county": "HR-10",
+  "lau": "HR_04910",
+  "lat": 45.83333,
+  "lon": 17.38333,
+  "pop": 19302,
+  "aliases": []
+ },
+ {
+  "id": "vis",
+  "name": "Vis",
+  "county": "HR-17",
+  "lau": "HR_04928",
+  "lat": 43.06028,
+  "lon": 16.18361,
+  "pop": 1918,
+  "aliases": []
+ },
+ {
+  "id": "vodice",
+  "name": "Vodice",
+  "county": "HR-15",
+  "lau": "HR_05002",
+  "lat": 43.75056,
+  "lon": 15.77889,
+  "pop": 8649,
+  "aliases": []
+ },
+ {
+  "id": "vodnjan",
+  "name": "Vodnjan",
+  "county": "HR-18",
+  "lau": "HR_05029",
+  "lat": 44.96667,
+  "lon": 13.85,
+  "pop": 5838,
+  "aliases": [
+   "Dignano"
+  ]
+ },
+ {
+  "id": "vrbovec",
+  "name": "Vrbovec",
+  "county": "HR-01",
+  "lau": "HR_05088",
+  "lat": 45.88333,
+  "lon": 16.43333,
+  "pop": 12981,
+  "aliases": []
+ },
+ {
+  "id": "vrbovsko",
+  "name": "Vrbovsko",
+  "county": "HR-08",
+  "lau": "HR_05096",
+  "lat": 45.37,
+  "lon": 15.08,
+  "pop": 3876,
+  "aliases": []
+ },
+ {
+  "id": "vrgorac",
+  "name": "Vrgorac",
+  "county": "HR-17",
+  "lau": "HR_05118",
+  "lat": 43.2,
+  "lon": 17.36667,
+  "pop": 5698,
+  "aliases": []
+ },
+ {
+  "id": "vrlika",
+  "name": "Vrlika",
+  "county": "HR-17",
+  "lau": "HR_05134",
+  "lat": 43.91667,
+  "lon": 16.4,
+  "pop": 1728,
+  "aliases": []
+ },
+ {
+  "id": "vukovar",
+  "name": "Vukovar",
+  "county": "HR-16",
+  "lau": "HR_05185",
+  "lat": 45.35,
+  "lon": 19.00333,
+  "pop": 23175,
+  "aliases": []
+ },
+ {
+  "id": "zabok",
+  "name": "Zabok",
+  "county": "HR-02",
+  "lau": "HR_05193",
+  "lat": 46.05,
+  "lon": 15.96667,
+  "pop": 8656,
+  "aliases": []
+ },
+ {
+  "id": "zadar",
+  "name": "Zadar",
+  "county": "HR-13",
+  "lau": "HR_05207",
+  "lat": 44.11417,
+  "lon": 15.2275,
+  "pop": 70779,
+  "aliases": []
+ },
+ {
+  "id": "zagreb",
+  "name": "Zagreb",
+  "county": "HR-21",
+  "lau": "HR_01333",
+  "lat": 45.81306,
+  "lon": 15.97722,
+  "pop": 767131,
+  "aliases": [
+   "Grad Zagreb"
+  ]
+ },
+ {
+  "id": "zapresic",
+  "name": "Zaprešić",
+  "county": "HR-01",
+  "lau": "HR_05436",
+  "lat": 45.85,
+  "lon": 15.8,
+  "pop": 24133,
+  "aliases": []
+ },
+ {
+  "id": "zlatar",
+  "name": "Zlatar",
+  "county": "HR-02",
+  "lau": "HR_05266",
+  "lat": 46.15,
+  "lon": 16.11667,
+  "pop": 5574,
+  "aliases": []
+ },
+ {
+  "id": "zupanja",
+  "name": "Županja",
+  "county": "HR-16",
+  "lau": "HR_05347",
+  "lat": 45.06667,
+  "lon": 18.7,
+  "pop": 9153,
+  "aliases": []
+ }
+]

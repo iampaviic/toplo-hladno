@@ -1,0 +1,23 @@
+[
+  { "iso": "HR-01", "name": "Zagrebačka županija", "short": "Zagrebačka", "seat": "Zagreb", "aliases": [] },
+  { "iso": "HR-02", "name": "Krapinsko-zagorska županija", "short": "Krapinsko-zagorska", "seat": "Krapina", "aliases": ["Zagorje", "Hrvatsko zagorje", "Krapinska"] },
+  { "iso": "HR-03", "name": "Sisačko-moslavačka županija", "short": "Sisačko-moslavačka", "seat": "Sisak", "aliases": ["Sisačka", "Moslavina"] },
+  { "iso": "HR-04", "name": "Karlovačka županija", "short": "Karlovačka", "seat": "Karlovac", "aliases": [] },
+  { "iso": "HR-05", "name": "Varaždinska županija", "short": "Varaždinska", "seat": "Varaždin", "aliases": [] },
+  { "iso": "HR-06", "name": "Koprivničko-križevačka županija", "short": "Koprivničko-križevačka", "seat": "Koprivnica", "aliases": ["Koprivnička", "Podravina"] },
+  { "iso": "HR-07", "name": "Bjelovarsko-bilogorska županija", "short": "Bjelovarsko-bilogorska", "seat": "Bjelovar", "aliases": ["Bjelovarska", "Bilogora"] },
+  { "iso": "HR-08", "name": "Primorsko-goranska županija", "short": "Primorsko-goranska", "seat": "Rijeka", "aliases": ["PGŽ", "Kvarner", "Gorski kotar"] },
+  { "iso": "HR-09", "name": "Ličko-senjska županija", "short": "Ličko-senjska", "seat": "Gospić", "aliases": ["Lika", "Lička"] },
+  { "iso": "HR-10", "name": "Virovitičko-podravska županija", "short": "Virovitičko-podravska", "seat": "Virovitica", "aliases": ["Virovitička"] },
+  { "iso": "HR-11", "name": "Požeško-slavonska županija", "short": "Požeško-slavonska", "seat": "Požega", "aliases": ["Požeška"] },
+  { "iso": "HR-12", "name": "Brodsko-posavska županija", "short": "Brodsko-posavska", "seat": "Slavonski Brod", "aliases": ["Brodska", "Posavina"] },
+  { "iso": "HR-13", "name": "Zadarska županija", "short": "Zadarska", "seat": "Zadar", "aliases": [] },
+  { "iso": "HR-14", "name": "Osječko-baranjska županija", "short": "Osječko-baranjska", "seat": "Osijek", "aliases": ["Osječka", "Baranja"] },
+  { "iso": "HR-15", "name": "Šibensko-kninska županija", "short": "Šibensko-kninska", "seat": "Šibenik", "aliases": ["Šibenska"] },
+  { "iso": "HR-16", "name": "Vukovarsko-srijemska županija", "short": "Vukovarsko-srijemska", "seat": "Vukovar", "aliases": ["Vukovarska", "Srijem"] },
+  { "iso": "HR-17", "name": "Splitsko-dalmatinska županija", "short": "Splitsko-dalmatinska", "seat": "Split", "aliases": ["Splitska"] },
+  { "iso": "HR-18", "name": "Istarska županija", "short": "Istarska", "seat": "Pazin", "aliases": ["Istra"] },
+  { "iso": "HR-19", "name": "Dubrovačko-neretvanska županija", "short": "Dubrovačko-neretvanska", "seat": "Dubrovnik", "aliases": ["Dubrovačka", "Neretva"] },
+  { "iso": "HR-20", "name": "Međimurska županija", "short": "Međimurska", "seat": "Čakovec", "aliases": ["Međimurje"] },
+  { "iso": "HR-21", "name": "Grad Zagreb", "short": "Grad Zagreb", "seat": "Zagreb", "aliases": ["Zagreb"] }
+]
