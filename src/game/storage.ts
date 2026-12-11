@@ -23,6 +23,8 @@ export interface DailyGame {
   day: string;
   guesses: string[];
   won: boolean;
+  /** For each opened clue, how many guesses had been made when it was opened. */
+  clues: number[];
 }
 
 export interface Stats {
@@ -31,6 +33,8 @@ export interface Stats {
   currentStreak: number;
   maxStreak: number;
   usedGuesses: number[];
+  /** Points of every win since scoring began. */
+  scores: number[];
 }
 
 export interface Settings {
@@ -43,6 +47,9 @@ export interface Settings {
 export interface DayRecord {
   count: number;
   guesses: string[] | null;
+  /** Missing for days played before scoring began. */
+  points?: number;
+  clues?: number;
 }
 
 /** Solved daily puzzles by day key, per mode. Practice games are never recorded. */
@@ -54,12 +61,13 @@ export const emptyStats = (): Stats => ({
   currentStreak: 0,
   maxStreak: 0,
   usedGuesses: [],
+  scores: [],
 });
 
 export const storage = {
   loadGame(mode: ModeKey, day: string): DailyGame {
-    const g = load<DailyGame>(`${mode}:game`, { day, guesses: [], won: false });
-    return g.day === day ? g : { day, guesses: [], won: false };
+    const g = load<DailyGame>(`${mode}:game`, { day, guesses: [], won: false, clues: [] });
+    return g.day === day ? g : { day, guesses: [], won: false, clues: [] };
   },
   saveGame(mode: ModeKey, game: DailyGame): void {
     save(`${mode}:game`, game);

@@ -3,7 +3,7 @@ import type { ModeKey } from "./modes";
 import type { History, Stats } from "./storage";
 
 /** Record a daily win (once per day). A missed day resets the streak to 1. */
-export function recordWin(stats: Stats, today: string, guessCount: number): Stats {
+export function recordWin(stats: Stats, today: string, guessCount: number, points?: number): Stats {
   if (stats.lastWin === today) return stats;
   const continued = daysBetween(stats.lastWin, today) === 1;
   const currentStreak = continued ? stats.currentStreak + 1 : 1;
@@ -13,7 +13,14 @@ export function recordWin(stats: Stats, today: string, guessCount: number): Stat
     currentStreak,
     maxStreak: Math.max(currentStreak, stats.maxStreak),
     usedGuesses: [...stats.usedGuesses, guessCount],
+    scores: points === undefined ? (stats.scores ?? []) : [...(stats.scores ?? []), points],
   };
+}
+
+/** Average points per scored win, rounded; 0 before the first one. */
+export function averagePoints(stats: Stats): number {
+  const s = stats.scores ?? [];
+  return s.length ? Math.round(s.reduce((a, b) => a + b, 0) / s.length) : 0;
 }
 
 /** The streak still alive today: won today or yesterday, otherwise it's broken (0). */
@@ -29,9 +36,15 @@ export function averageGuesses(stats: Stats): number {
 }
 
 /** Add a solved daily puzzle to the history (first result of a day wins). */
-export function recordDay(history: History, mode: ModeKey, day: string, guesses: string[]): History {
+export function recordDay(
+  history: History,
+  mode: ModeKey,
+  day: string,
+  guesses: string[],
+  score?: { points: number; clues: number },
+): History {
   if (history[day]?.[mode]) return history;
-  return { ...history, [day]: { ...history[day], [mode]: { count: guesses.length, guesses: [...guesses] } } };
+  return { ...history, [day]: { ...history[day], [mode]: { count: guesses.length, guesses: [...guesses], ...score } } };
 }
 
 /**

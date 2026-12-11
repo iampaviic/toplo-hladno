@@ -477,8 +477,18 @@ button {
   background: var(--c);
 }
 
+.feedback .dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+}
+
 .closest {
-  margin: 0 0 26px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px 14px;
+  margin: 2px 0 26px;
   color: var(--ink-soft);
 }
 
@@ -489,6 +499,184 @@ button {
 .closest b {
   color: var(--ink);
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Points left: always at the right end of the line. */
+.tally {
+  margin-left: auto;
+  white-space: nowrap;
+  font-family: var(--sans-sc);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.tally b {
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: 1.12rem;
+  letter-spacing: 0;
+}
+
+.tally.drop b {
+  animation: tally-drop 900ms var(--ease-out);
+}
+
+@keyframes tally-drop {
+  from {
+    color: var(--error);
+  }
+}
+
+/* On wide screens the clues sit right below; the jump link is for the phone dock. */
+.clue-jump {
+  display: none;
+}
+
+/* ------------------------------------------------------------ compass needle */
+
+.needle {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 17px;
+  vertical-align: -3px;
+}
+
+.needle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(var(--rot));
+}
+
+.needle .n-dark {
+  fill: var(--ink);
+}
+
+.needle .n-light {
+  fill: var(--paper-light);
+  stroke: var(--ink);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+/* ------------------------------------------------------------ clues (Tragovi) */
+
+.clues {
+  margin: 0 0 26px;
+}
+
+.clues header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.clues h2 {
+  margin: 0;
+  font-family: var(--serif-sc);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+}
+
+.clues-count {
+  font-family: var(--sans-sc);
+  font-size: 0.88rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+}
+
+.clue-list {
+  margin: 0;
+}
+
+.clue {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px dotted var(--rule);
+}
+
+.clue dt {
+  font-family: var(--sans-sc);
+  font-weight: 500;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+}
+
+.clue dd {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.06rem;
+  line-height: 1.35;
+}
+
+.clue.shape {
+  align-items: start;
+}
+
+.clue .outline {
+  display: block;
+  width: 168px;
+  max-width: 100%;
+  height: auto;
+}
+
+.clue .outline path {
+  fill: var(--paper-deep);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.clue.fresh {
+  animation: fresh 1.4s var(--ease-out);
+}
+
+.clue-next {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 13px;
+  border: 1.5px dashed var(--ink);
+  border-radius: var(--r);
+  background: var(--paper-light);
+  font-family: var(--sans);
+  font-size: 1rem;
+  text-align: left;
+  color: var(--ink);
+}
+
+.clue-next:hover {
+  border-style: solid;
+  background: var(--paper-deep);
+}
+
+.clue-next:active {
+  transform: translateY(1px);
+}
+
+.clue-next .cost {
+  font-family: var(--serif);
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--error);
+}
+
+.clue-wait {
+  margin: 10px 0 0;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
 }
 
 /* ------------------------------------------------------------ gazetteer (Kazalo) */
@@ -559,12 +747,28 @@ button {
   border-bottom: 1.5px dotted var(--rule);
 }
 
-.gaz-row .hw {
+.gaz-row .hw,
+.example .hw {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-family: var(--sans-sc);
   font-weight: 500;
   font-size: 0.92rem;
   letter-spacing: 0.05em;
   color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.hw .km {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  color: var(--ink);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.hw .word {
+  min-width: 3.6em;
 }
 
 .gaz-row.answer .nm,
@@ -1283,9 +1487,13 @@ button {
 
 .ledger th,
 .ledger td {
-  padding: 7px 0;
+  padding: 7px 0 7px 12px;
   border-bottom: 1px solid var(--rule);
   text-align: right;
+}
+
+.ledger tbody th {
+  padding-left: 0;
 }
 
 .ledger thead th {
@@ -1862,6 +2070,17 @@ button {
     display: none;
   }
 
+  .clue-jump {
+    display: inline;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .clues {
+    order: 8;
+    margin: 20px 0 0;
+  }
+
   /* The dock sits at the bottom of the screen: open suggestions upwards. */
   .suggestions {
     top: auto;
@@ -1869,7 +2088,7 @@ button {
   }
 
   .gazetteer {
-    order: 8;
+    order: 9;
     margin-top: 20px;
   }
 

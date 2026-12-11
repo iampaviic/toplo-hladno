@@ -1,14 +1,19 @@
 import { dailyAnswer, randomAnswer } from "../game/answer";
 import { BANDS, SOLVED_LINE, SOLVED_WASH, bandFill, fillFor, heatBand, lineFor } from "../game/colour";
 import { addDays, dayKey, formatDay, formatDayLong, formatDayShort, formatDayStamp, puzzleNumber, secondsUntilNextDay } from "../game/dates";
+import { cluesFor } from "../game/clues";
 import { answerOn, collected, honours, newHonours } from "../game/collection";
+import { TOWARD, compass8 } from "../game/direction";
 import { formatKm } from "../game/distance";
 import { MODES, type ModeDef, type ModeItem, type ModeKey } from "../game/modes";
+import { CLUE_AFTER, CLUE_COSTS, MISS_COST, MIN_POINTS, START_POINTS, clueReady, points } from "../game/score";
 import { shareOrCopy, shareText } from "../game/share";
-import { averageGuesses, backfillHistory, liveStreak, recentDays, recordDay, recordWin } from "../game/stats";
+import { averageGuesses, averagePoints, backfillHistory, liveStreak, recentDays, recordDay, recordWin } from "../game/stats";
 import { emptyStats, storage, type History, type Settings } from "../game/storage";
+import { bodova, tragova } from "../game/words";
 import { $, h, toast } from "./dom";
 import { GameMap, countrySilhouette, type MapMark } from "./map";
+import { needleHtml, outlineSvg } from "./marks";
 import { Modal } from "./modal";
 import { renderPassport } from "./passport";
 import { Sound } from "./sound";
@@ -20,11 +25,16 @@ interface Session {
   answer: string;
   guesses: string[];
   won: boolean;
+  /** For each opened clue, how many guesses had been made when it was opened. */
+  clues: number[];
 }
 
 const MODE_KEYS = Object.keys(MODES) as ModeKey[];
 const INK = "#38271c";
 const HATCH_CSS = "repeating-linear-gradient(45deg, var(--ink) 0 2px, var(--paper) 2px 5px)";
+
+/** An HTML string as a node. */
+const node = (html: string) => h("span", { html }).firstElementChild as HTMLElement;
 
 const fmtNum = (n: number) => n.toLocaleString("hr-HR", { maximumFractionDigits: 1 });
 const daysWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "dan" : "dana");
@@ -125,6 +135,7 @@ export class App {
       answer: this.dailyAnswerId(mode, day),
       guesses: saved.guesses.filter((g) => known.has(g)),
       won: saved.won,
+      clues: (saved.clues ?? []).filter((n) => Number.isInteger(n)).slice(0, CLUE_COSTS.length),
     };
     this.enterGame();
   }
@@ -134,7 +145,7 @@ export class App {
     const day = dayKey();
     const daily = mode.items.find((i) => i.id === this.dailyAnswerId(mode, day));
     const answer = randomAnswer(mode.items, daily).id;
-    this.s = { mode, practice: true, day, answer, guesses: [], won: false };
+    this.s = { mode, practice: true, day, answer, guesses: [], won: false, clues: [] };
     this.enterGame();
     this.input.focus();
   }
@@ -194,12 +205,13 @@ export class App {
   }
 
   private onWin(): void {
-    const { mode, practice, day, guesses } = this.s;
+    const { mode, practice, day, guesses, clues } = this.s;
     let honoured = false;
     if (!practice) {
-      storage.saveStats(mode.key, recordWin(storage.loadStats(mode.key), day, guesses.length));
+      const score = this.points();
+      storage.saveStats(mode.key, recordWin(storage.loadStats(mode.key), day, guesses.length, score));
       const before = this.history;
-      this.history = recordDay(this.history, mode.key, day, guesses);
+      this.history = recordDay(this.history, mode.key, day, guesses, { points: score, clues: clues.length });
       storage.saveHistory(this.history);
       honoured = newHonours(before, this.history).length > 0;
       this.renderTabs();
@@ -221,9 +233,25 @@ export class App {
     return this.s.mode.key === "grad" ? 4 : 1.8;
   }
 
+  private points(): number {
+    return points(this.s.guesses.length, this.s.won, this.s.clues.length);
+  }
+
+  /** Open the next clue, if one is ready. */
+  private openClue(): void {
+    const { guesses, clues, won } = this.s;
+    if (!clueReady(guesses.length, clues.length, won)) return;
+    clues.push(guesses.length);
+    this.persist();
+    this.sound.play("page");
+    this.renderFeedback(true);
+    this.renderClues(true);
+    $("#clues").querySelector<HTMLElement>(".clue-next")?.focus();
+  }
+
   private persist(): void {
     if (this.s.practice) return;
-    storage.saveGame(this.s.mode.key, { day: this.s.day, guesses: this.s.guesses, won: this.s.won });
+    storage.saveGame(this.s.mode.key, { day: this.s.day, guesses: this.s.guesses, won: this.s.won, clues: this.s.clues });
   }
 
   // ---------------------------------------------------------------- colours
@@ -264,7 +292,8 @@ export class App {
     this.input.placeholder = mode.placeholder;
     $("#dock").hidden = won;
 
-    this.renderFeedback();
+    this.renderFeedback(!!newest);
+    this.renderClues();
     this.renderList(newest);
     this.renderResult(false);
 
@@ -291,28 +320,110 @@ export class App {
     }
   }
 
-  /** The last guess in words: place, colour, heat. */
-  private renderFeedback(): void {
+  /** Distance as the guess list says it: "~120 km", "< 10 km", or "graniči" for neighbouring županije. */
+  private kmText(km: number): string {
+    return this.s.mode.key === "zupanija" && km === 0 ? "graniči" : formatKm(km);
+  }
+
+  /** Which of the eight compass points leads from a guess to the answer. */
+  private pointOf(id: string): number {
+    return compass8(this.s.mode.bearing(id, this.s.answer));
+  }
+
+  /** The last guess in words (place, heat, distance and direction), then the closest so far and the points. */
+  private renderFeedback(changed = false): void {
     const { mode, answer, guesses, won } = this.s;
     const feedback = $("#feedback");
     const closest = $("#closest");
     const misses = guesses.filter((g) => g !== answer);
     const last = guesses.at(-1);
-    if (won || !last) {
+    if (won) {
       feedback.replaceChildren();
       closest.replaceChildren();
       return;
     }
-    const item = mode.items.find((i) => i.id === last)!;
-    const km = mode.distanceKm(last, answer);
-    feedback.replaceChildren(
-      h("span", { class: "place" }, item.name),
-      h("span", { class: "heat" }, this.swatch(this.swatchOf(last)), this.wordOf(last)),
-      ...(mode.key === "zupanija" && km === 0 ? [h("span", { class: "note" }, "graniči s traženom")] : []),
+    if (last) {
+      const item = mode.items.find((i) => i.id === last)!;
+      const km = mode.distanceKm(last, answer);
+      const point = this.pointOf(last);
+      const where = mode.key === "zupanija" && km === 0 ? `graniči s traženom, koja je ${TOWARD[point]}` : `${formatKm(km)} ${TOWARD[point]}`;
+      feedback.replaceChildren(
+        h("span", { class: "place" }, item.name),
+        h("span", { class: "heat" }, this.swatch(this.swatchOf(last)), this.wordOf(last)),
+        h("span", { class: "dir" }, node(needleHtml(point)), where),
+      );
+    } else feedback.replaceChildren();
+
+    const pts = this.points();
+    const parts: (Node | false)[] = [];
+    if (misses.length) {
+      const min = Math.min(...misses.map((g) => mode.distanceKm(g, answer)));
+      const text = mode.key === "zupanija" && min === 0 ? "0 km, susjedna" : formatKm(min);
+      parts.push(h("span", { class: "near" }, "Najbliže dosad ", h("b", {}, text)));
+    }
+    if (clueReady(guesses.length, this.s.clues.length, won)) {
+      parts.push(
+        h(
+          "button",
+          { type: "button", class: "text-btn clue-jump", onclick: () => $("#clues").scrollIntoView({ behavior: "smooth", block: "center" }) },
+          "Trag",
+        ),
+      );
+    }
+    parts.push(
+      h(
+        "span",
+        {
+          class: `tally${changed && pts < START_POINTS ? " drop" : ""}`,
+          title: `Promašaj −${MISS_COST}, trag od −${CLUE_COSTS[0]} do −${CLUE_COSTS[CLUE_COSTS.length - 1]}. Najmanje ${MIN_POINTS}.`,
+        },
+        h("b", {}, pts.toLocaleString("hr-HR")),
+        " bodova",
+      ),
     );
-    const min = Math.min(...misses.map((g) => mode.distanceKm(g, answer)));
-    const text = mode.key === "zupanija" && min === 0 ? "0 km, susjedna" : formatKm(min);
-    closest.replaceChildren("Najbliže dosad ", h("b", {}, text));
+    closest.replaceChildren(...parts.filter((p): p is Node => !!p));
+  }
+
+  /** Tragovi: opened clues, then the next one with its price, or when the first one opens. */
+  private renderClues(fresh = false): void {
+    const box = $("#clues");
+    const { mode, answer, guesses, clues, won } = this.s;
+    box.hidden = won || guesses.length === 0;
+    if (box.hidden) return box.replaceChildren();
+    const all = cluesFor(mode.key, answer);
+    const opened = all.slice(0, clues.length);
+    const next = all[clues.length];
+    const ready = clueReady(guesses.length, clues.length, won);
+    const left = CLUE_AFTER - guesses.length;
+    box.replaceChildren(
+      h("header", {}, h("h2", { id: "clues-title" }, "Tragovi"), h("span", { class: "clues-count" }, `${clues.length} od ${all.length}`)),
+      ...(opened.length
+        ? [
+            h(
+              "dl",
+              { class: "clue-list" },
+              ...opened.map((c, i) =>
+                h(
+                  "div",
+                  { class: `clue${c.kind === "outline" ? " shape" : ""}${fresh && i === opened.length - 1 ? " fresh" : ""}` },
+                  h("dt", {}, c.label),
+                  h("dd", {}, c.kind === "outline" ? node(outlineSvg(mode.key, answer)) : c.text),
+                ),
+              ),
+            ),
+          ]
+        : []),
+      next
+        ? ready
+          ? h(
+              "button",
+              { type: "button", class: "clue-next", onclick: () => this.openClue() },
+              h("span", {}, "Otvori trag: ", h("b", {}, next.label)),
+              h("span", { class: "cost" }, `−${next.cost}`),
+            )
+          : h("p", { class: "clue-wait" }, `Prvi trag možeš otvoriti ${left === 1 ? "nakon još jednog pokušaja" : `nakon još ${left} pokušaja`}. Svaki trag košta bodove.`)
+        : h("p", { class: "clue-wait" }, "Svi tragovi su otvoreni."),
+    );
   }
 
   private renderList(fresh?: string): void {
@@ -328,16 +439,21 @@ export class App {
     $("#guess-list").replaceChildren(
       ...rows.map((r) => {
         const word = this.wordOf(r.id);
+        const isAnswer = r.id === answer;
+        const point = isAnswer ? 0 : this.pointOf(r.id);
+        const said = isAnswer ? word : `${word}, ${this.kmText(r.km)}, ${TOWARD[point]}`;
         return h(
           "li",
-          { class: `gaz-row${r.id === answer ? " answer" : ""}${r.id === fresh ? " fresh" : ""}` },
+          { class: `gaz-row${isAnswer ? " answer" : ""}${r.id === fresh ? " fresh" : ""}` },
           h(
             "button",
-            { type: "button", "aria-label": `${r.item.name}, ${word}. Prikaži na karti.`, onclick: () => this.map.zoomTo(r.id) },
+            { type: "button", "aria-label": `${r.item.name}, ${said}. Prikaži na karti.`, onclick: () => this.map.zoomTo(r.id) },
             this.swatch(this.swatchOf(r.id)),
             h("span", { class: "nm" }, r.item.name, h("small", {}, r.item.detail)),
             h("span", { class: "lead" }),
-            h("span", { class: "hw" }, word),
+            isAnswer
+              ? h("span", { class: "hw" }, word)
+              : h("span", { class: "hw" }, h("span", { class: "km" }, this.kmText(r.km)), node(needleHtml(point)), h("span", { class: "word" }, word)),
           ),
         );
       }),
@@ -364,9 +480,10 @@ export class App {
     // The kicker already says "županija", so the county shows its short name.
     const title = mode.key === "zupanija" ? item.aliases[0] : item.name;
     const n = guesses.length;
+    const pts = this.points();
     const kicker = practice ? `${mode.mysteryNom}, vježba` : `${mode.mysteryNom} br. ${puzzleNumber(day)}`;
     const facts = mode.facts(answer).split(" · ");
-    const seal = h("div", { html: sealSvg(n, practice ? "VJEŽBA" : formatDayStamp(day), fresh) }).firstElementChild!;
+    const seal = node(sealSvg(pts, practice ? "VJEŽBA" : formatDayStamp(day), fresh));
 
     const parts: (Node | false)[] = [
       h("p", { class: "result-kicker" }, kicker),
@@ -377,7 +494,7 @@ export class App {
 
     if (practice) {
       parts.push(
-        h("p", { class: "result-facts" }, n === 1 ? "Iz prve." : `Pogođeno iz ${n}. pokušaja.`),
+        h("p", { class: "result-facts" }, n === 1 ? "Iz prve" : `Pogođeno iz ${n}. pokušaja`, `, ${bodova(pts)}.`),
         h(
           "div",
           { class: "actions" },
@@ -402,7 +519,7 @@ export class App {
         h("div", {}, h("dt", {}, "pokušaja"), h("dd", {}, n)),
         h("div", {}, h("dt", {}, "niz"), h("dd", {}, `${streak} ${daysWord(streak)}`)),
         h("div", {}, h("dt", {}, "najduži niz"), h("dd", {}, stats.maxStreak)),
-        h("div", {}, h("dt", {}, "prosjek"), h("dd", {}, fmtNum(averageGuesses(stats)))),
+        h("div", {}, h("dt", {}, "prosjek"), h("dd", { title: "Prosječni bodovi" }, averagePoints(stats) || "–")),
       ),
       this.dayStrip(mode.key, day),
       this.collectionNote(mode.key, answer, day),
@@ -619,6 +736,7 @@ export class App {
     const game = storage.loadGame(mode.key, day);
     if (!game.won) return;
     const stats = storage.loadStats(mode.key);
+    const cluesAt = game.clues ?? [];
     const text = shareText({
       mode,
       puzzle: puzzleNumber(day),
@@ -626,7 +744,8 @@ export class App {
       guesses: game.guesses,
       answer: this.dailyAnswerId(mode, day),
       streak: liveStreak(stats, day),
-      average: averageGuesses(stats),
+      points: points(game.guesses.length, true, cluesAt.length),
+      cluesAt,
       url: location.href.split("#")[0],
     });
     const result = await shareOrCopy(text);
@@ -648,7 +767,15 @@ export class App {
       this.swatch(fill),
       h("span", { class: "nm" }, item.name),
       h("span", { class: "lead" }),
-      h("span", { class: "hw" }, isAnswer ? "pogodak" : heatBand(km, mode.maxKm)),
+      isAnswer
+        ? h("span", { class: "hw" }, "pogodak")
+        : h(
+            "span",
+            { class: "hw" },
+            h("span", { class: "km" }, mode.key === "zupanija" && km === 0 ? "graniči" : formatKm(km)),
+            node(needleHtml(compass8(mode.bearing(id, answer)))),
+            h("span", { class: "word" }, heatBand(km, mode.maxKm)),
+          ),
     );
   }
 
@@ -665,7 +792,13 @@ export class App {
           "section",
           { class: "day-entry" },
           h("h3", {}, `${mode.tab} br. ${puzzleNumber(day)}`),
-          h("p", {}, h("b", {}, item.name), rec.count === 1 ? ", iz prve." : `, pogođeno iz ${rec.count}. pokušaja.`),
+          h(
+            "p",
+            {},
+            h("b", {}, item.name),
+            rec.count === 1 ? ", iz prve" : `, pogođeno iz ${rec.count}. pokušaja`,
+            rec.points === undefined ? "." : `, ${bodova(rec.points)}${rec.clues ? ` (${tragova(rec.clues)})` : ""}.`,
+          ),
           rec.guesses
             ? h("ol", { class: "example" }, ...rec.guesses.map((id) => this.heatRow(mode, id, answer)))
             : h("p", { class: "muted" }, "Popis pokušaja za ovaj dan nije sačuvan."),
@@ -695,19 +828,25 @@ export class App {
       h(
         "div",
         { class: "prose" },
-        h("p", {}, "Svaki dan te čekaju novi tajanstveni grad i nova tajanstvena županija. Pogodi ih u što manje pokušaja."),
+        h("p", {}, "Svaki dan te čekaju novi tajanstveni grad i nova tajanstvena županija. Pogodi ih sa što više bodova."),
         h(
           "ul",
           {},
           h("li", {}, "Upiši bilo koji od 128 gradova Hrvatske, odnosno bilo koju od 21 županije."),
           h("li", {}, "Svaki pokušaj se oboji na karti. Što je boja toplija, to si bliže."),
-          h("li", {}, "Broj pokušaja nije ograničen. Kazalo pokazuje koliko je koji pokušaj topao, a broj kilometara samo za najbliži."),
-          h("li", {}, "Grad dana: udaljenost se mjeri od središta do središta grada."),
-          h("li", {}, "Županija dana: udaljenost se mjeri od granice do granice, pa su susjedne županije 0 km daleko."),
+          h("li", {}, "Kazalo uz svaki pokušaj piše koliko je daleko traženo mjesto, a igla pokazuje smjer prema njemu."),
+          h("li", {}, `Počinješ s ${START_POINTS} bodova. Svaki promašaj oduzima ${MISS_COST} bodova. Rezultat nikad ne pada ispod ${MIN_POINTS}.`),
+          h(
+            "li",
+            {},
+            `Nakon ${CLUE_AFTER}. pokušaja možeš otvarati tragove, jedan po jedan. Koštaju redom ${CLUE_COSTS.join(", ")} bodova.`,
+          ),
+          h("li", {}, "Grad dana: udaljenost i smjer mjere se od središta do središta grada."),
+          h("li", {}, "Županija dana: udaljenost se mjeri od granice do granice, pa su susjedne županije 0 km daleko. Smjer se mjeri od sredine do sredine županije."),
           h("li", {}, "Nova zagonetka stiže u ponoć po hrvatskom vremenu."),
         ),
         h("h3", {}, "Primjer"),
-        h("p", {}, "Tajanstveni grad je Pazin."),
+        h("p", {}, "Tajanstveni grad je Pazin. Četiri promašaja i pogodak: 800 bodova."),
         h("ol", { class: "example" }, ...["osijek", "zadar", "senj", "rijeka", "pazin"].map(example)),
         h("p", { class: "muted" }, "Kartu povećavaš kotačićem miša, prstima ili gumbima + i −. Klik na mjesto u kazalu pokazuje ga na karti."),
       ),
@@ -748,6 +887,7 @@ export class App {
         row("Pobjede", (c) => c.stats.gamesWon),
         row("Trenutni niz", (c) => liveStreak(c.stats, today)),
         row("Najduži niz", (c) => c.stats.maxStreak),
+        row("Prosjek bodova", (c) => ((c.stats.scores ?? []).length ? averagePoints(c.stats) : "–")),
         row("Prosjek pokušaja", (c) => (c.stats.usedGuesses.length ? fmtNum(averageGuesses(c.stats)) : "0")),
         row("Zadnja pobjeda", (c) =>
           !c.stats.gamesWon
@@ -897,9 +1037,9 @@ export class App {
   }
 }
 
-/** A round rubber seal: POGOĐENO on top, the date below, the guess count in the middle. */
-function sealSvg(n: number, date: string, fresh: boolean): string {
-  return `<svg class="seal${fresh ? " fresh" : ""}" viewBox="0 0 132 132" role="img" aria-label="Pečat: pogođeno iz ${n}. pokušaja">
+/** A round rubber seal: POGOĐENO on top, the date below, the points in the middle. */
+function sealSvg(pts: number, date: string, fresh: boolean): string {
+  return `<svg class="seal${fresh ? " fresh" : ""}" viewBox="0 0 132 132" role="img" aria-label="Pečat: pogođeno, ${pts} bodova">
     <defs>
       <path id="seal-top" d="M 20 66 A 46 46 0 0 1 112 66" />
       <path id="seal-bot" d="M 12 66 A 54 54 0 0 0 120 66" />
@@ -910,8 +1050,8 @@ function sealSvg(n: number, date: string, fresh: boolean): string {
       <circle cx="66" cy="66" r="35" fill="none" stroke="currentColor" stroke-width="1.1" />
       <text font-family="Alegreya Sans SC" font-weight="700" font-size="12.5" letter-spacing="2.6"><textPath href="#seal-top" startOffset="50%" text-anchor="middle">POGOĐENO</textPath></text>
       <text font-family="Alegreya Sans SC" font-weight="700" font-size="10.5" letter-spacing="1.6"><textPath href="#seal-bot" startOffset="50%" text-anchor="middle">${date}</textPath></text>
-      <text x="66" y="74" text-anchor="middle" font-family="Alegreya" font-weight="800" font-size="${n > 99 ? 26 : 34}">${n}.</text>
-      <text x="66" y="89" text-anchor="middle" font-family="Alegreya Sans SC" font-weight="700" font-size="9.5" letter-spacing="1">POKUŠAJ</text>
+      <text x="66" y="73" text-anchor="middle" font-family="Alegreya" font-weight="800" font-size="${pts >= 1000 ? 24 : 30}">${pts}</text>
+      <text x="66" y="88" text-anchor="middle" font-family="Alegreya Sans SC" font-weight="700" font-size="9.5" letter-spacing="1">BODOVA</text>
     </g>
   </svg>`;
 }

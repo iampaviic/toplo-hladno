@@ -1,4 +1,5 @@
-import { cities, cityById, counties, countyByIso, countyDistanceKm, meta } from "./data";
+import { cities, cityById, counties, countyByIso, countyCentre, countyDistanceKm, meta } from "./data";
+import { bearingDeg } from "./direction";
 import { haversineKm } from "./distance";
 import { Matcher, type Guessable } from "./match";
 
@@ -27,6 +28,8 @@ export interface ModeDef {
   maxKm: number;
   seed: number;
   distanceKm(a: string, b: string): number;
+  /** Direction from guess `a` to answer `b`, degrees clockwise from north. */
+  bearing(a: string, b: string): number;
   /** Extra facts revealed when the puzzle is solved. */
   facts(id: string): string;
 }
@@ -66,6 +69,11 @@ export const MODES: Record<ModeKey, ModeDef> = {
       const y = cityById.get(b)!;
       return a === b ? 0 : haversineKm(x.lat, x.lon, y.lat, y.lon);
     },
+    bearing(a, b) {
+      const x = cityById.get(a)!;
+      const y = cityById.get(b)!;
+      return bearingDeg(x.lat, x.lon, y.lat, y.lon);
+    },
     facts(id) {
       const c = cityById.get(id)!;
       const county = countyByIso.get(c.county)!;
@@ -87,6 +95,11 @@ export const MODES: Record<ModeKey, ModeDef> = {
     maxKm: meta.countyMaxKm,
     seed: 0x2a9a_0021,
     distanceKm: (a, b) => countyDistanceKm(a, b),
+    bearing(a, b) {
+      const x = countyCentre.get(a)!;
+      const y = countyCentre.get(b)!;
+      return bearingDeg(x.lat, x.lon, y.lat, y.lon);
+    },
     facts(id) {
       const c = countyByIso.get(id)!;
       return `Sjedište: ${c.seat} · ${fmtInt(c.areaKm2)} km² · ${c.cities} ${c.cities === 1 ? "grad" : c.cities < 5 ? "grada" : "gradova"}`;
