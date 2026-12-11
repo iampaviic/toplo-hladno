@@ -14,7 +14,7 @@ export interface ModeDef {
   tab: string;
   /** "Pogodi tajanstveni grad" / "Pogodi tajanstvenu županiju". */
   prompt: string;
-  /** Empty-list hint. */
+  /** Empty state under the input: how to play, in two lines. */
   emptyHint: string;
   /** "grad" / "županija" — used in "Novi … za 05:12:33". */
   nextLabel: string;
@@ -37,7 +37,7 @@ const cityItems: ModeItem[] = cities.map((c) => ({
   id: c.id,
   name: c.name,
   aliases: c.aliases,
-  detail: countyByIso.get(c.county)!.name,
+  detail: countyByIso.get(c.county)!.short,
 }));
 
 const countyItems: ModeItem[] = counties.map((c) => ({
@@ -52,11 +52,11 @@ export const MODES: Record<ModeKey, ModeDef> = {
     key: "grad",
     tab: "Grad dana",
     prompt: "Pogodi tajanstveni grad",
-    emptyHint: "Još nema pokušaja. Upiši bilo koji od 128 gradova!",
+    emptyHint: "Upiši bilo koji od 128 gradova. Pokušaj se oboji na karti: što toplija boja, to si bliže.",
     nextLabel: "Novi grad",
     mysteryNom: "Tajanstveni grad",
-    placeholder: "Upiši ime grada…",
-    notFound: (s) => `„${s}” nije među 128 gradova Hrvatske.`,
+    placeholder: "npr. Varaždin",
+    notFound: (s) => `Nema grada „${s}”.`,
     items: cityItems,
     matcher: new Matcher(cityItems),
     maxKm: meta.cityMaxKm,
@@ -77,11 +77,11 @@ export const MODES: Record<ModeKey, ModeDef> = {
     key: "zupanija",
     tab: "Županija dana",
     prompt: "Pogodi tajanstvenu županiju",
-    emptyHint: "Još nema pokušaja. Upiši bilo koju od 21 županije!",
+    emptyHint: "Upiši bilo koju od 21 županije. Što toplija boja, to si bliže; susjedne županije su 0 km daleko.",
     nextLabel: "Nova županija",
     mysteryNom: "Tajanstvena županija",
-    placeholder: "Upiši ime županije…",
-    notFound: (s) => `„${s}” nije hrvatska županija.`,
+    placeholder: "npr. Istarska",
+    notFound: (s) => `Nema županije „${s}”.`,
     items: countyItems,
     matcher: new Matcher(countyItems),
     maxKm: meta.countyMaxKm,

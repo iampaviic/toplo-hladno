@@ -75,7 +75,48 @@ export class Matcher<T extends Guessable> {
       .map(([item]) => item);
   }
 
+  /**
+   * Best guess at what a mistyped name meant: a prefix/word match first ("Zagr" → Zagreb),
+   * then the closest spelling within a small edit distance ("Zagrebb" → Zagreb).
+   */
+  didYouMean(input: string, skip: Set<string> = new Set()): T | undefined {
+    const q = clean(input, this.fillers);
+    if (!q) return undefined;
+    const prefix = this.suggest(input, 1, skip)[0];
+    if (prefix) return prefix;
+    const limit = q.length <= 4 ? 1 : q.length <= 8 ? 2 : 3;
+    let best: T | undefined;
+    let bestD = limit + 1;
+    for (const e of this.entries) {
+      if (skip.has(e.item.id)) continue;
+      const d = editDistance(q, clean(e.key, this.fillers), bestD);
+      if (d < bestD) {
+        bestD = d;
+        best = e.item;
+      }
+    }
+    return best;
+  }
+
   get all(): T[] {
     return this.items;
   }
+}
+
+/** Levenshtein distance with an early exit once every path exceeds `cap`. */
+export function editDistance(a: string, b: string, cap = Infinity): number {
+  if (Math.abs(a.length - b.length) >= cap) return cap;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      cur.push(v);
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin >= cap) return cap;
+    prev = cur;
+  }
+  return prev[b.length];
 }

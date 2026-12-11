@@ -1,14 +1,13 @@
-import { interpolateBuPu, interpolateGreys, interpolateOrRd } from "d3-scale-chromatic";
 import { dailyAnswer, randomAnswer } from "../game/answer";
-import { CORRECT_COLOUR, emojiFor, fillFor } from "../game/colour";
-import { dayKey, formatDay, formatDayShort, puzzleNumber, secondsUntilNextDay } from "../game/dates";
+import { BANDS, SOLVED_LINE, SOLVED_WASH, bandFill, fillFor, heatBand, lineFor } from "../game/colour";
+import { addDays, dayKey, formatDay, formatDayLong, formatDayShort, formatDayStamp, puzzleNumber, secondsUntilNextDay } from "../game/dates";
 import { formatKm } from "../game/distance";
 import { MODES, type ModeDef, type ModeItem, type ModeKey } from "../game/modes";
 import { shareOrCopy, shareText } from "../game/share";
-import { averageGuesses, liveStreak, recordWin } from "../game/stats";
-import { emptyStats, storage, type Settings } from "../game/storage";
+import { averageGuesses, backfillHistory, liveStreak, recentDays, recordDay, recordWin } from "../game/stats";
+import { emptyStats, storage, type History, type Settings } from "../game/storage";
 import { $, h, toast } from "./dom";
-import { GameMap, type MapLabel } from "./map";
+import { GameMap, countrySilhouette, type MapMark } from "./map";
 import { Modal } from "./modal";
 
 interface Session {
@@ -20,36 +19,43 @@ interface Session {
   won: boolean;
 }
 
-const HEAT_WORDS: Record<string, string> = {
-  "⬜": "🥶 Hladno.",
-  "🟨": "😐 Mlako.",
-  "🟧": "🙂 Toplo!",
-  "🟥": "🔥 Vruće!",
+const MODE_KEYS = Object.keys(MODES) as ModeKey[];
+const INK = "#38271c";
+const HATCH_CSS = "repeating-linear-gradient(45deg, var(--ink) 0 2px, var(--paper) 2px 5px)";
+
+const fmtNum = (n: number) => n.toLocaleString("hr-HR", { maximumFractionDigits: 1 });
+const daysWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "dan" : "dana");
+const clock = (s: number) => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 };
 
 export class App {
   private settings: Settings = storage.loadSettings();
+  private history: History = storage.loadHistory();
   private s!: Session;
   private map: GameMap;
   private modal = new Modal();
   private sortByDistance = true;
   private suggestIndex = -1;
   private suggestionItems: ModeItem[] = [];
-  private winTimer?: number;
+  private countdownTimer?: number;
 
   private input = $<HTMLInputElement>("#guess-input");
   private suggestions = $<HTMLUListElement>("#suggestions");
   private message = $("#message");
 
   constructor() {
-    this.map = new GameMap($("#map"), $("#tooltip"));
+    // Players from before the history existed keep their current streak on the 14-day strip.
+    let history = this.history;
+    for (const k of MODE_KEYS) history = backfillHistory(history, k, storage.loadStats(k));
+    if (history !== this.history) storage.saveHistory((this.history = history));
+
+    this.map = new GameMap($("#map"), $("#tooltip"), document.querySelector<SVGSVGElement>("#legend-scale")!);
+    $("#zoom-reset").innerHTML = `<svg viewBox="0 0 26 22" aria-hidden="true"><path d="${countrySilhouette(26, 22)}"/></svg>`;
     this.applyTheme();
     this.bind();
     this.route();
-    if (!this.settings.seenHelp) {
-      this.openHelp();
-      this.updateSettings({ seenHelp: true });
-    }
     window.setInterval(() => this.checkNewDay(), 30_000);
     document.addEventListener("visibilitychange", () => this.checkNewDay());
   }
@@ -93,21 +99,22 @@ export class App {
   }
 
   private enterGame(): void {
-    window.clearTimeout(this.winTimer);
+    document.documentElement.dataset.mode = this.s.mode.key;
     this.map.setMode(this.s.mode.key);
-    this.map.reset(false);
     this.say("");
     this.closeSuggestions();
     this.input.value = "";
     this.render();
-    if (this.s.won) this.map.zoomTo(this.s.answer, 4);
+    if (this.s.won) this.frameWin();
+    else if (this.s.guesses.length) this.map.frame(this.s.guesses, this.frameZoom());
+    else this.map.reset(false);
   }
 
   private checkNewDay(): void {
     if (document.visibilityState === "hidden" || !this.s || this.s.practice) return;
     if (dayKey() !== this.s.day) {
       this.startDaily(this.s.mode.key);
-      toast("Stigla je nova zagonetka!");
+      toast("Stigla je nova zagonetka.");
     }
   }
 
@@ -117,12 +124,13 @@ export class App {
     const { mode } = this.s;
     const item = mode.matcher.find(text);
     if (!item) {
-      this.say(mode.notFound(text), "error");
+      this.notFound(text);
       this.shake();
       return;
     }
     if (this.s.guesses.includes(item.id)) {
-      this.say(`${item.name} je već na popisu.`, "warn");
+      this.say(`${item.name} je već u kazalu.`, "error");
+      this.renderList(item.id);
       this.shake();
       return;
     }
@@ -130,30 +138,37 @@ export class App {
     this.s.guesses.push(item.id);
     this.input.value = "";
     this.closeSuggestions();
-
-    if (item.id === this.s.answer) {
-      this.s.won = true;
-      this.say("");
-    } else {
-      const km = mode.distanceKm(item.id, this.s.answer);
-      const word = mode.key === "zupanija" && km === 0 ? "🔥 Vruće! Graniči s traženom." : HEAT_WORDS[emojiFor(km, mode.maxKm)];
-      this.say(`${item.name}: ${word}`);
-    }
+    this.say("");
+    if (item.id === this.s.answer) this.s.won = true;
 
     this.persist();
     this.render(item.id);
-    this.map.flash(item.id);
     if (this.s.won) this.onWin();
+    else this.map.frame(this.s.guesses, this.frameZoom());
   }
 
   private onWin(): void {
     const { mode, practice, day, guesses } = this.s;
     if (!practice) {
-      const stats = recordWin(storage.loadStats(mode.key), day, guesses.length);
-      storage.saveStats(mode.key, stats);
+      storage.saveStats(mode.key, recordWin(storage.loadStats(mode.key), day, guesses.length));
+      this.history = recordDay(this.history, mode.key, day, guesses);
+      storage.saveHistory(this.history);
+      this.renderTabs();
     }
-    this.map.zoomTo(this.s.answer, 4);
-    if (!practice) this.winTimer = window.setTimeout(() => this.openStats(), 3000);
+    this.renderResult(true);
+    this.frameWin();
+    $("#result").focus();
+  }
+
+  /** After a win: the answer and the warm guesses around it. */
+  private frameWin(): void {
+    const { mode, answer, guesses } = this.s;
+    const near = guesses.filter((g) => g !== answer && mode.distanceKm(g, answer) <= mode.maxKm * 0.25);
+    this.map.frame([answer, ...near], mode.key === "grad" ? 6 : 3);
+  }
+
+  private frameZoom(): number {
+    return this.s.mode.key === "grad" ? 4 : 1.8;
   }
 
   private persist(): void {
@@ -161,49 +176,97 @@ export class App {
     storage.saveGame(this.s.mode.key, { day: this.s.day, guesses: this.s.guesses, won: this.s.won });
   }
 
-  // ---------------------------------------------------------------- rendering
+  // ---------------------------------------------------------------- colours
 
-  private colourFor(id: string): string {
+  private fillOf(id: string): string {
     const { mode, answer } = this.s;
-    if (id === answer) return CORRECT_COLOUR;
+    if (id === answer) return this.settings.highContrast ? "url(#hatch)" : SOLVED_WASH;
     return fillFor(mode.distanceKm(id, answer), mode.maxKm, this.settings);
   }
 
+  private lineOf(id: string): string {
+    if (id === this.s.answer) return this.settings.highContrast ? INK : SOLVED_LINE;
+    return lineFor(this.fillOf(id));
+  }
+
+  /** CSS background for a swatch (hatching can't come from an SVG pattern there). */
+  private swatchOf(id: string): string {
+    return id === this.s.answer && this.settings.highContrast ? HATCH_CSS : this.fillOf(id);
+  }
+
+  private wordOf(id: string): string {
+    const { mode, answer } = this.s;
+    return id === answer ? "pogodak" : heatBand(mode.distanceKm(id, answer), mode.maxKm);
+  }
+
+  private swatch(background: string): HTMLElement {
+    return h("span", { class: "swatch", style: `--c:${background}`, "aria-hidden": "true" });
+  }
+
+  // ---------------------------------------------------------------- rendering
+
   private render(newest?: string): void {
     const { mode, practice, day, won } = this.s;
+    this.renderTabs();
+    $("#practice").hidden = !practice;
+    $("#title").textContent = mode.prompt;
+    $("#meta").innerHTML = practice ? "vježba, bez statistike" : `br. ${puzzleNumber(day)}<span class="gap"></span>${formatDayLong(day)}`;
+    this.input.placeholder = mode.placeholder;
+    $("#dock").hidden = won;
 
-    for (const tab of document.querySelectorAll<HTMLAnchorElement>(".tab")) {
-      const active = tab.dataset.mode === mode.key;
-      tab.classList.toggle("active", active);
-      tab.setAttribute("aria-selected", String(active));
-    }
-    $("#practice-banner").hidden = !practice;
-    $("#prompt").innerHTML = practice
-      ? `<strong>${mode.prompt}</strong> <span class="muted">· vježba</span>`
-      : `<strong>${mode.prompt}</strong> <span class="muted">#${puzzleNumber(day)} · ${formatDay(day)}</span>`;
-
-    this.input.placeholder = won ? "Pogođeno! 🎉" : mode.placeholder;
-    this.input.disabled = won;
-    $<HTMLButtonElement>("#btn-guess").disabled = won;
-
+    this.renderFeedback();
     this.renderList(newest);
-    this.renderWin();
+    this.renderResult(false);
 
-    const fills = new Map(this.s.guesses.map((id) => [id, this.colourFor(id)]));
-    const labels: MapLabel[] = this.s.guesses.map((id) => {
+    const marks: MapMark[] = this.s.guesses.map((id) => {
       const item = mode.items.find((i) => i.id === id)!;
       return {
         id,
-        text: mode.key === "zupanija" ? item.aliases[0] : item.name,
-        colour: fills.get(id)!,
+        label: mode.key === "zupanija" ? item.aliases[0] : item.name,
+        fill: this.fillOf(id),
+        line: this.lineOf(id),
         answer: id === this.s.answer,
       };
     });
-    this.map.paint(fills, labels);
+    this.map.paint(marks, newest);
   }
 
-  private renderList(newest?: string): void {
+  private renderTabs(): void {
+    const today = dayKey();
+    for (const a of document.querySelectorAll<HTMLAnchorElement>(".modes a")) {
+      const key = a.dataset.mode as ModeKey;
+      if (key === this.s.mode.key) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+      a.querySelector<HTMLElement>(".done")!.hidden = !storage.loadGame(key, today).won;
+    }
+  }
+
+  /** The last guess in words: place, colour, heat. */
+  private renderFeedback(): void {
     const { mode, answer, guesses, won } = this.s;
+    const feedback = $("#feedback");
+    const closest = $("#closest");
+    const misses = guesses.filter((g) => g !== answer);
+    const last = guesses.at(-1);
+    if (won || !last) {
+      feedback.replaceChildren();
+      closest.replaceChildren();
+      return;
+    }
+    const item = mode.items.find((i) => i.id === last)!;
+    const km = mode.distanceKm(last, answer);
+    feedback.replaceChildren(
+      h("span", { class: "place" }, item.name),
+      h("span", { class: "heat" }, this.swatch(this.swatchOf(last)), this.wordOf(last)),
+      ...(mode.key === "zupanija" && km === 0 ? [h("span", { class: "note" }, "graniči s traženom")] : []),
+    );
+    const min = Math.min(...misses.map((g) => mode.distanceKm(g, answer)));
+    const text = mode.key === "zupanija" && min === 0 ? "0 km, susjedna" : formatKm(min);
+    closest.replaceChildren("Najbliže dosad ", h("b", {}, text));
+  }
+
+  private renderList(fresh?: string): void {
+    const { mode, answer, guesses } = this.s;
     const rows = guesses.map((id, order) => ({
       id,
       order,
@@ -212,76 +275,140 @@ export class App {
     }));
     if (this.sortByDistance) rows.sort((a, b) => a.km - b.km || a.order - b.order);
 
-    const list = $("#guess-list");
-    list.replaceChildren(
-      ...rows.map((r) =>
-        h(
+    $("#guess-list").replaceChildren(
+      ...rows.map((r) => {
+        const word = this.wordOf(r.id);
+        return h(
           "li",
-          { class: `guess${r.id === newest ? " new" : ""}${r.id === answer ? " correct" : ""}` },
+          { class: `gaz-row${r.id === answer ? " answer" : ""}${r.id === fresh ? " fresh" : ""}` },
           h(
             "button",
-            { type: "button", title: "Prikaži na karti", onclick: () => this.map.zoomTo(r.id) },
-            h("span", { class: "swatch", style: `background:${this.colourFor(r.id)}` }),
-            h("span", { class: "guess-name" }, r.item.name),
-            h("span", { class: "guess-detail" }, r.item.detail),
+            { type: "button", "aria-label": `${r.item.name}, ${word}. Prikaži na karti.`, onclick: () => this.map.zoomTo(r.id) },
+            this.swatch(this.swatchOf(r.id)),
+            h("span", { class: "nm" }, r.item.name, h("small", {}, r.item.detail)),
+            h("span", { class: "lead" }),
+            h("span", { class: "hw" }, word),
           ),
-        ),
-      ),
+        );
+      }),
     );
 
-    const misses = rows.filter((r) => r.id !== answer);
-    const closest = misses.reduce((m, r) => Math.min(m, r.km), Infinity);
-    const closestEl = $("#closest");
-    if (won) {
-      closestEl.innerHTML = `Odgovor: <strong>${mode.items.find((i) => i.id === answer)!.name}</strong>`;
-    } else if (misses.length) {
-      const text = mode.key === "zupanija" && closest === 0 ? "graniči (0 km)" : formatKm(closest);
-      closestEl.innerHTML = `Najbliže: <strong>${text}</strong>`;
-    } else {
-      closestEl.textContent = "";
-    }
-
-    const sortBtn = $("#btn-sort");
-    sortBtn.hidden = guesses.length < 2;
-    sortBtn.textContent = this.sortByDistance ? "Poredaj po redoslijedu" : "Poredaj po udaljenosti";
-    document.querySelector<HTMLElement>(".guesses-head")!.hidden = guesses.length === 0;
+    const sort = $("#btn-sort");
+    sort.hidden = guesses.length < 2;
+    sort.textContent = this.sortByDistance ? "po redu upisa" : "po udaljenosti";
+    sort.setAttribute("aria-label", this.sortByDistance ? "Poredaj po redu upisa" : "Poredaj po udaljenosti");
     const empty = $("#empty-hint");
     empty.hidden = guesses.length > 0;
     empty.textContent = mode.emptyHint;
   }
 
-  private renderWin(): void {
-    const box = $("#win");
-    const { mode, practice, won, answer, guesses } = this.s;
+  /** The win cartouche: answer, facts, a stamped seal, the logbook and what to do next. */
+  private renderResult(fresh: boolean): void {
+    const box = $("#result");
+    window.clearInterval(this.countdownTimer);
+    const { mode, practice, won, answer, guesses, day } = this.s;
     box.hidden = !won;
-    if (!won) return;
+    if (!won) return box.replaceChildren();
+
     const item = mode.items.find((i) => i.id === answer)!;
+    // The kicker already says "županija", so the county shows its short name.
+    const title = mode.key === "zupanija" ? item.aliases[0] : item.name;
+    const n = guesses.length;
+    const kicker = practice ? `${mode.mysteryNom}, vježba` : `${mode.mysteryNom} br. ${puzzleNumber(day)}`;
+    const facts = mode.facts(answer).split(" · ");
+    const seal = h("div", { html: sealSvg(n, practice ? "VJEŽBA" : formatDayStamp(day), fresh) }).firstElementChild!;
+
+    const parts: (Node | false)[] = [
+      h("p", { class: "result-kicker" }, kicker),
+      h("h2", { class: `result-name${title.length > 11 ? " long" : ""}` }, title),
+      h("p", { class: "result-facts" }, ...facts.flatMap((f, i) => (i ? [h("br"), f] : [f]))),
+      seal,
+    ];
+
+    if (practice) {
+      parts.push(
+        h("p", { class: "result-facts" }, n === 1 ? "Iz prve." : `Pogođeno iz ${n}. pokušaja.`),
+        h(
+          "div",
+          { class: "actions" },
+          h("button", { type: "button", class: "btn btn-ink", onclick: () => this.startPractice() }, "Nova vježba"),
+          h("button", { type: "button", class: "btn btn-line", onclick: () => this.startDaily(mode.key) }, "Dnevna igra"),
+        ),
+      );
+      return box.replaceChildren(...parts.filter((p): p is Node => !!p));
+    }
+
+    const stats = storage.loadStats(mode.key);
+    const streak = liveStreak(stats, day);
     const other: ModeKey = mode.key === "grad" ? "zupanija" : "grad";
-    const otherWon = storage.loadGame(other, dayKey()).won;
+    const otherWon = storage.loadGame(other, day).won;
+    const countdown = h("b", {}, clock(secondsUntilNextDay()));
+    this.countdownTimer = window.setInterval(() => (countdown.textContent = clock(secondsUntilNextDay())), 1000);
 
-    const actions = practice
-      ? [
-          h("button", { type: "button", class: "btn btn-primary", onclick: () => this.startPractice() }, "Nova vježba"),
-          h("button", { type: "button", class: "btn", onclick: () => this.startDaily(mode.key) }, "Dnevna igra"),
-        ]
-      : [
-          h("button", { type: "button", class: "btn btn-primary", onclick: () => void this.share() }, "Podijeli"),
-          h("button", { type: "button", class: "btn", onclick: () => this.openStats() }, "Statistika"),
-          !otherWon && h("a", { class: "btn", href: `#/${other}` }, `${MODES[other].tab} →`),
-        ];
-
-    box.replaceChildren(
-      h("p", { class: "win-title" }, "🎉 Bravo!"),
-      h("p", {}, `${mode.mysteryNom} je `, h("strong", {}, item.name), "."),
-      h("p", { class: "muted" }, mode.facts(answer)),
-      h("p", {}, guesses.length === 1 ? "Pogođeno iz prve! Nevjerojatno." : `Pogođeno iz ${guesses.length}. pokušaja.`),
-      h("div", { class: "win-actions" }, ...actions),
+    parts.push(
+      h(
+        "dl",
+        { class: "logbook" },
+        h("div", {}, h("dt", {}, "pokušaja"), h("dd", {}, n)),
+        h("div", {}, h("dt", {}, "niz"), h("dd", {}, `${streak} ${daysWord(streak)}`)),
+        h("div", {}, h("dt", {}, "najduži niz"), h("dd", {}, stats.maxStreak)),
+        h("div", {}, h("dt", {}, "prosjek"), h("dd", {}, fmtNum(averageGuesses(stats)))),
+      ),
+      this.dayStrip(mode.key, day),
+      h(
+        "div",
+        { class: "actions" },
+        h("button", { type: "button", class: "btn btn-ink", onclick: () => void this.share() }, "Podijeli rezultat"),
+        otherWon
+          ? h("button", { type: "button", class: "btn btn-line", onclick: () => this.openStats() }, "Statistika")
+          : h("a", { class: "btn btn-line", href: `#/${other}` }, MODES[other].tab),
+      ),
+      h("p", { class: "next" }, `${mode.nextLabel} za `, countdown),
     );
+    box.replaceChildren(...parts.filter((p): p is Node => !!p));
   }
 
-  private say(text: string, kind: "info" | "error" | "warn" = "info"): void {
-    this.message.textContent = text;
+  private dayStrip(key: ModeKey, today: string, caption = "zadnjih 14 dana"): HTMLElement {
+    const cells = recentDays(this.history, key, today).map(({ day, count }) =>
+      h(
+        "li",
+        {
+          class: count === null ? "" : day === today ? "won today" : "won",
+          title: `${formatDayShort(day)}: ${count === null ? "nije riješeno" : `${count} ${count === 1 ? "pokušaj" : "pokušaja"}`}`,
+        },
+        count ?? "",
+      ),
+    );
+    return h("div", { class: "days" }, h("p", {}, caption), h("ol", { "aria-label": `${caption}, broj pokušaja po danu` }, ...cells));
+  }
+
+  private say(text: string, kind: "info" | "error" = "info"): void {
+    this.message.replaceChildren(text);
     this.message.dataset.kind = kind;
+  }
+
+  /** "Nema grada „Zagrebb”. Možda Zagreb?" with the suggestion as a button. */
+  private notFound(text: string): void {
+    const { mode } = this.s;
+    const maybe = mode.matcher.didYouMean(text, new Set(this.s.guesses));
+    this.message.dataset.kind = "error";
+    if (!maybe) return this.message.replaceChildren(mode.notFound(text));
+    this.message.replaceChildren(
+      mode.notFound(text),
+      " ",
+      h(
+          "button",
+          {
+            type: "button",
+            class: "text-btn",
+            onclick: () => {
+              this.submit(maybe.name);
+              this.input.focus();
+            },
+          },
+          `Možda ${maybe.name}?`,
+        ),
+    );
   }
 
   private shake(): void {
@@ -305,13 +432,14 @@ export class App {
           {
             role: "option",
             id: `sugg-${i}`,
+            "aria-selected": "false",
             onpointerdown: (e: Event) => {
               e.preventDefault();
               this.submit(item.name);
             },
           },
-          h("span", {}, item.name),
-          h("span", { class: "muted" }, item.detail),
+          h("span", { class: "s-name" }, item.name),
+          h("span", { class: "s-detail" }, item.detail),
         ),
       ),
     );
@@ -327,8 +455,8 @@ export class App {
     if (i < -1) i = n - 1;
     if (i >= n) i = -1;
     this.suggestIndex = i;
-    [...this.suggestions.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === this.suggestIndex)));
-    if (this.suggestIndex >= 0) this.input.setAttribute("aria-activedescendant", `sugg-${this.suggestIndex}`);
+    [...this.suggestions.children].forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+    if (i >= 0) this.input.setAttribute("aria-activedescendant", `sugg-${i}`);
     else this.input.removeAttribute("aria-activedescendant");
   }
 
@@ -368,9 +496,30 @@ export class App {
       this.sortByDistance = !this.sortByDistance;
       this.renderList();
     });
-    $("#btn-help").addEventListener("click", () => this.openHelp());
-    $("#btn-stats").addEventListener("click", () => this.openStats());
-    $("#btn-settings").addEventListener("click", () => this.openSettings());
+
+    // Header: plain text links on desktop, a small menu on phones.
+    const menu = $("#head-links");
+    const menuBtn = $("#btn-menu");
+    const setMenu = (open: boolean) => {
+      menu.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", String(open));
+    };
+    menuBtn.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
+    document.addEventListener("click", (e) => {
+      if (!(e.target as Element).closest(".running-head")) setMenu(false);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") setMenu(false);
+    });
+    const item = (id: string, fn: () => void) =>
+      $(id).addEventListener("click", () => {
+        setMenu(false);
+        fn();
+      });
+    item("#btn-help", () => this.openHelp());
+    item("#btn-stats", () => this.openStats());
+    item("#btn-settings", () => this.openSettings());
+
     $("#btn-info").addEventListener("click", () => this.openInfo());
     $("#btn-new-practice").addEventListener("click", () => this.startPractice());
     $("#btn-exit-practice").addEventListener("click", () => this.startDaily(this.s.mode.key));
@@ -389,13 +538,12 @@ export class App {
   }
 
   private applyTheme(): void {
-    const root = document.documentElement;
-    root.dataset.theme = this.settings.night ? "night" : "day";
-    root.dataset.contrast = this.settings.highContrast ? "high" : "normal";
-    const interp = this.settings.highContrast ? interpolateGreys : this.settings.night ? interpolateBuPu : interpolateOrRd;
-    const stops = [0, 0.25, 0.5, 0.75, 1].map((t) => interp(0.18 + 0.82 * t));
-    $("#legend-bar").style.background = `linear-gradient(90deg, ${stops.join(",")})`;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", this.settings.night ? "#12161d" : "#f5f1e8");
+    document.documentElement.dataset.contrast = this.settings.highContrast ? "high" : "normal";
+    const solved = this.settings.highContrast ? HATCH_CSS : SOLVED_WASH;
+    $("#legend-ramp").replaceChildren(
+      ...BANDS.map((b) => h("i", { style: `--c:${bandFill(b, this.settings)}` })),
+      h("i", { style: `--c:${solved}` }),
+    );
   }
 
   // ---------------------------------------------------------------- share
@@ -417,148 +565,135 @@ export class App {
       url: location.href.split("#")[0],
     });
     const result = await shareOrCopy(text);
-    if (result === "copied") toast("Rezultat je kopiran. Zalijepi ga prijateljima!");
+    if (result === "copied") toast("Rezultat je kopiran.");
     else if (result === "failed") toast("Kopiranje nije uspjelo.");
   }
 
   // ---------------------------------------------------------------- modals
 
   private openHelp(): void {
-    const swatch = (km: number, max: number) =>
-      h("span", { class: "swatch", style: `background:${fillFor(km, max, this.settings)}` });
-    const max = MODES.grad.maxKm;
+    const grad = MODES.grad;
+    const example = (id: string) => {
+      const item = grad.items.find((i) => i.id === id)!;
+      const isAnswer = id === "pazin";
+      const km = grad.distanceKm(id, "pazin");
+      const fill = isAnswer ? (this.settings.highContrast ? HATCH_CSS : SOLVED_WASH) : fillFor(km, grad.maxKm, this.settings);
+      return h(
+        "li",
+        { class: isAnswer ? "answer" : "" },
+        this.swatch(fill),
+        h("span", { class: "nm" }, item.name),
+        h("span", { class: "lead" }),
+        h("span", { class: "hw" }, isAnswer ? "pogodak" : heatBand(km, grad.maxKm)),
+      );
+    };
     this.modal.open(
-      "Kako se igra",
+      "Pravila",
       h(
         "div",
         { class: "prose" },
-        h("p", {}, "Svaki dan te čekaju ", h("strong", {}, "novi tajanstveni grad"), " i ", h("strong", {}, "nova tajanstvena županija"), ". Pogodi ih u što manje pokušaja!"),
+        h("p", {}, "Svaki dan te čekaju novi tajanstveni grad i nova tajanstvena županija. Pogodi ih u što manje pokušaja."),
         h(
           "ul",
           {},
           h("li", {}, "Upiši bilo koji od 128 gradova Hrvatske, odnosno bilo koju od 21 županije."),
-          h("li", {}, "Nakon svakog pokušaja to se područje oboji na karti. ", h("strong", {}, "Što je boja toplija, to si bliže"), "."),
-          h("li", {}, "Broj pokušaja nije ograničen."),
-          h("li", {}, h("strong", {}, "Grad dana:"), " udaljenost se mjeri od središta do središta grada."),
-          h("li", {}, h("strong", {}, "Županija dana:"), " udaljenost se mjeri od granice do granice, pa susjedne županije imaju 0 km."),
-          h("li", {}, "Nova zagonetka stiže svaki dan u ponoć po hrvatskom vremenu."),
+          h("li", {}, "Svaki pokušaj se oboji na karti. Što je boja toplija, to si bliže."),
+          h("li", {}, "Broj pokušaja nije ograničen. Kazalo pokazuje koliko je koji pokušaj topao, a broj kilometara samo za najbliži."),
+          h("li", {}, "Grad dana: udaljenost se mjeri od središta do središta grada."),
+          h("li", {}, "Županija dana: udaljenost se mjeri od granice do granice, pa su susjedne županije 0 km daleko."),
+          h("li", {}, "Nova zagonetka stiže u ponoć po hrvatskom vremenu."),
         ),
         h("h3", {}, "Primjer"),
-        h("p", {}, "Tajanstveni grad je ", h("strong", {}, "Pazin"), "."),
-        h(
-          "ul",
-          { class: "example" },
-          h("li", {}, swatch(380, max), h("span", {}, "Osijek: jako daleko, blijeda boja")),
-          h("li", {}, swatch(120, max), h("span", {}, "Zadar: toplije")),
-          h("li", {}, swatch(45, max), h("span", {}, "Rijeka: toplo")),
-          h("li", {}, swatch(5, max), h("span", {}, "Pula: vruće, skoro si tamo!")),
-          h("li", {}, h("span", { class: "swatch", style: `background:${CORRECT_COLOUR}` }), h("span", {}, "Pazin: pogodak!")),
-        ),
-        h("p", { class: "muted" }, "Kartu možeš povećavati kotačićem miša, prstima ili gumbima +/−. Klik na pokušaj na popisu pokazuje ga na karti."),
-        h("div", { class: "modal-actions" }, h("button", { type: "button", class: "btn btn-primary", onclick: () => this.modal.close() }, "Igraj!")),
+        h("p", {}, "Tajanstveni grad je Pazin."),
+        h("ol", { class: "example" }, ...["osijek", "zadar", "senj", "rijeka", "pazin"].map(example)),
+        h("p", { class: "muted" }, "Kartu povećavaš kotačićem miša, prstima ili gumbima + i −. Klik na mjesto u kazalu pokazuje ga na karti."),
       ),
     );
   }
 
-  private openStats(viewMode?: ModeKey): void {
-    window.clearTimeout(this.winTimer);
-    const key = viewMode ?? this.s.mode.key;
-    const mode = MODES[key];
+  private openStats(): void {
     const today = dayKey();
-    const stats = storage.loadStats(key);
-    const game = storage.loadGame(key, today);
-    const fmtNum = (n: number) => n.toLocaleString("hr-HR", { maximumFractionDigits: 2 });
+    const cols = MODE_KEYS.map((k) => ({ k, stats: storage.loadStats(k) }));
+    const row = (label: string, value: (c: (typeof cols)[number]) => string | number) =>
+      h("tr", {}, h("th", { scope: "row" }, label), ...cols.map((c) => h("td", {}, value(c))));
 
-    const cell = (label: string, value: string | number) =>
-      h("div", { class: "stat" }, h("div", { class: "stat-value" }, String(value)), h("div", { class: "stat-label" }, label));
-
-    const countdown = h("strong", {}, "");
-    const tick = () => {
-      const s = secondsUntilNextDay();
-      const pad = (n: number) => String(n).padStart(2, "0");
-      countdown.textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+    const reset = (k: ModeKey) => {
+      if (!confirm(`Obrisati statistiku za „${MODES[k].tab}”? Ovo se ne može poništiti.`)) return;
+      storage.saveStats(k, emptyStats());
+      const history: History = {};
+      for (const [day, rec] of Object.entries(this.history)) {
+        const rest = { ...rec };
+        delete rest[k];
+        if (Object.keys(rest).length) history[day] = rest;
+      }
+      storage.saveHistory((this.history = history));
+      this.render();
+      this.openStats();
     };
-    tick();
-    const timer = window.setInterval(tick, 1000);
 
-    const switcher = h(
-      "div",
-      { class: "segmented", role: "tablist" },
-      ...(Object.keys(MODES) as ModeKey[]).map((k) =>
+    const countdown = h("b", {}, clock(secondsUntilNextDay()));
+    const timer = window.setInterval(() => (countdown.textContent = clock(secondsUntilNextDay())), 1000);
+
+    const table = h(
+      "table",
+      { class: "ledger" },
+      h("thead", {}, h("tr", {}, h("td", {}), ...cols.map((c) => h("th", { scope: "col" }, MODES[c.k].tab)))),
+      h(
+        "tbody",
+        {},
+        row("Pobjede", (c) => c.stats.gamesWon),
+        row("Trenutni niz", (c) => liveStreak(c.stats, today)),
+        row("Najduži niz", (c) => c.stats.maxStreak),
+        row("Prosjek pokušaja", (c) => (c.stats.usedGuesses.length ? fmtNum(averageGuesses(c.stats)) : "0")),
+        row("Zadnja pobjeda", (c) =>
+          !c.stats.gamesWon
+            ? "još nema"
+            : c.stats.lastWin === today
+              ? "danas"
+              : c.stats.lastWin === addDays(today, -1)
+                ? "jučer"
+                : formatDayShort(c.stats.lastWin),
+        ),
+      ),
+      h(
+        "tfoot",
+        {},
         h(
-          "button",
-          {
-            type: "button",
-            role: "tab",
-            class: k === key ? "active" : "",
-            "aria-selected": String(k === key),
-            onclick: () => this.openStats(k),
-          },
-          MODES[k].tab,
+          "tr",
+          {},
+          h("td", {}),
+          ...cols.map((c) =>
+            h("td", {}, h("button", { type: "button", class: "text-btn", onclick: () => reset(c.k), "aria-label": `Obriši statistiku: ${MODES[c.k].tab}` }, "obriši")),
+          ),
         ),
       ),
     );
 
-    const body = h(
-      "div",
-      {},
-      switcher,
+    this.modal.open(
+      "Statistika",
       h(
         "div",
-        { class: "stats-grid" },
-        cell("Zadnja pobjeda", stats.lastWin > "2000" ? formatDayShort(stats.lastWin) : "–"),
-        cell("Današnji pokušaji", game.won ? game.guesses.length : "–"),
-        cell("Pobjede", stats.gamesWon),
-        cell("Trenutni niz", liveStreak(stats, today)),
-        cell("Najduži niz", stats.maxStreak),
-        cell("Prosjek pokušaja", stats.usedGuesses.length ? fmtNum(averageGuesses(stats)) : "–"),
+        {},
+        table,
+        ...MODE_KEYS.map((k) => this.dayStrip(k, today, `${MODES[k].tab}, zadnjih 14 dana`)),
+        h("p", { class: "countdown" }, "Nova zagonetka za ", countdown),
       ),
-      h("p", { class: "countdown" }, `${mode.nextLabel} za `, countdown),
-      h(
-        "div",
-        { class: "modal-actions" },
-        h(
-          "button",
-          {
-            type: "button",
-            class: "btn btn-primary",
-            disabled: !game.won,
-            title: game.won ? "" : "Prvo riješi današnju zagonetku",
-            onclick: () => void this.share(key),
-          },
-          "Podijeli rezultat",
-        ),
-        h(
-          "button",
-          {
-            type: "button",
-            class: "btn btn-danger-ghost",
-            onclick: () => {
-              if (confirm(`Obrisati statistiku za „${mode.tab}”? Ovo se ne može poništiti.`)) {
-                storage.saveStats(key, emptyStats());
-                this.openStats(key);
-              }
-            },
-          },
-          "Resetiraj",
-        ),
-      ),
+      () => window.clearInterval(timer),
     );
-    this.modal.open(`Statistika`, body, () => window.clearInterval(timer));
   }
 
   private openSettings(): void {
-    const toggle = (label: string, hint: string, key: "night" | "highContrast" | "suggestions") =>
+    const toggle = (label: string, hint: string, key: "highContrast" | "suggestions") =>
       h(
         "label",
         { class: "setting" },
-        h("span", {}, h("span", { class: "setting-label" }, label), h("span", { class: "setting-hint" }, hint)),
         h("input", {
           type: "checkbox",
-          role: "switch",
           checked: this.settings[key],
           onchange: (e: Event) => this.updateSettings({ [key]: (e.target as HTMLInputElement).checked }),
         }),
+        h("span", { class: "setting-label" }, label),
+        h("span", { class: "setting-hint" }, hint),
       );
     const mode = this.s.mode;
     this.modal.open(
@@ -566,9 +701,8 @@ export class App {
       h(
         "div",
         {},
-        toggle("Noćni način", "Tamna pozadina i ljubičasta skala boja.", "night"),
-        toggle("Visoki kontrast", "Sive nijanse umjesto crvenih, za lakše razlikovanje.", "highContrast"),
-        toggle("Prijedlozi pri upisu", "Popis gradova/županija dok tipkaš.", "suggestions"),
+        toggle("Visoki kontrast", "Sive nijanse i šrafura umjesto boja, za lakše razlikovanje.", "highContrast"),
+        toggle("Prijedlozi pri upisu", "Popis gradova ili županija dok tipkaš.", "suggestions"),
         h("h3", {}, "Vježba"),
         h("p", { class: "muted" }, "Nasumična zagonetka koja se ne broji u statistiku. Igraj koliko želiš."),
         h(
@@ -578,7 +712,7 @@ export class App {
             "button",
             {
               type: "button",
-              class: "btn btn-primary",
+              class: "btn btn-ink",
               onclick: () => {
                 this.modal.close();
                 this.startPractice();
@@ -597,7 +731,7 @@ export class App {
       h(
         "div",
         { class: "prose" },
-        h("p", {}, h("strong", {}, "Toplo-Hladno"), " je dnevna geografska igra o Hrvatskoj. Inspirirana je igrom Globle (globle-game.com), u kojoj se pogađaju države svijeta."),
+        h("p", {}, "Toplo-Hladno je dnevna geografska igra o Hrvatskoj. Inspirirana je igrom Globle (globle-game.com), u kojoj se pogađaju države svijeta."),
         h("h3", {}, "Izvori podataka"),
         h(
           "ul",
@@ -606,9 +740,29 @@ export class App {
           h("li", {}, "Granice susjednih država: Eurostat GISCO, © EuroGeographics."),
           h("li", {}, "Pripadnost županijama: geoBoundaries, © OpenStreetMap suradnici (ODbL)."),
           h("li", {}, "Središta gradova i broj stanovnika (popis 2021.): Wikidata (CC0)."),
+          h("li", {}, "Slova: Alegreya i Alegreya Sans, Juan Pablo del Peral (SIL Open Font License)."),
         ),
         h("p", { class: "muted" }, "Udaljenosti su zaokružene. Granice su pojednostavljene za prikaz na karti."),
       ),
     );
   }
+}
+
+/** A round rubber seal: POGOĐENO on top, the date below, the guess count in the middle. */
+function sealSvg(n: number, date: string, fresh: boolean): string {
+  return `<svg class="seal${fresh ? " fresh" : ""}" viewBox="0 0 132 132" role="img" aria-label="Pečat: pogođeno iz ${n}. pokušaja">
+    <defs>
+      <path id="seal-top" d="M 20 66 A 46 46 0 0 1 112 66" />
+      <path id="seal-bot" d="M 12 66 A 54 54 0 0 0 120 66" />
+    </defs>
+    <g filter="url(#ink)">
+      <circle cx="66" cy="66" r="62" fill="none" stroke="currentColor" stroke-width="3.2" />
+      <circle cx="66" cy="66" r="57" fill="none" stroke="currentColor" stroke-width="1.1" />
+      <circle cx="66" cy="66" r="35" fill="none" stroke="currentColor" stroke-width="1.1" />
+      <text font-family="Alegreya Sans SC" font-weight="700" font-size="12.5" letter-spacing="2.6"><textPath href="#seal-top" startOffset="50%" text-anchor="middle">POGOĐENO</textPath></text>
+      <text font-family="Alegreya Sans SC" font-weight="700" font-size="10.5" letter-spacing="1.6"><textPath href="#seal-bot" startOffset="50%" text-anchor="middle">${date}</textPath></text>
+      <text x="66" y="74" text-anchor="middle" font-family="Alegreya" font-weight="800" font-size="${n > 99 ? 26 : 34}">${n}.</text>
+      <text x="66" y="89" text-anchor="middle" font-family="Alegreya Sans SC" font-weight="700" font-size="9.5" letter-spacing="1">POKUŠAJ</text>
+    </g>
+  </svg>`;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dailyAnswer, dailyIndex } from "../src/game/answer";
-import { addDays, dayKey, EPOCH } from "../src/game/dates";
+import { addDays, dayKey, EPOCH, formatDay, formatDayLong, formatDayShort, formatDayStamp } from "../src/game/dates";
 import { MODES } from "../src/game/modes";
 
 describe("daily answer", () => {
@@ -58,5 +58,13 @@ describe("dates", () => {
   it("adds days across month and year ends", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
+  });
+
+  it("writes dates the Croatian way", () => {
+    expect(formatDayLong("2026-12-11")).toBe("petak, 11. prosinca 2026.");
+    expect(formatDayLong("2027-01-03")).toBe("nedjelja, 3. siječnja 2027.");
+    expect(formatDayStamp("2026-12-11")).toBe("11 XII 2026");
+    expect(formatDayShort("2026-12-11")).toBe("11. prosinca");
+    expect(formatDay("2026-12-11")).toBe("11. 12. 2026.");
   });
 });

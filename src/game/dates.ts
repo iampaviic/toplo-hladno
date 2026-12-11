@@ -58,16 +58,44 @@ export function secondsUntilNextDay(now: Date = new Date()): number {
   return 86_400 - (p.h * 3600 + p.min * 60 + p.s);
 }
 
-const MONTHS = ["sij", "velj", "ožu", "tra", "svi", "lip", "srp", "kol", "ruj", "lis", "stu", "pro"];
-
-/** "11. pro" */
+/** "11. prosinca" */
 export function formatDayShort(key: string): string {
   const [, m, d] = key.split("-").map(Number);
-  return `${d}. ${MONTHS[m - 1]}`;
+  return `${d}. ${MONTHS_GEN[m - 1]}`;
 }
 
-/** "11. pro 2026." */
+/** "11. 12. 2026." */
 export function formatDay(key: string): string {
   const [y, m, d] = key.split("-").map(Number);
-  return `${d}. ${MONTHS[m - 1]} ${y}.`;
+  return `${d}. ${m}. ${y}.`;
+}
+
+const MONTHS_GEN = [
+  "siječnja",
+  "veljače",
+  "ožujka",
+  "travnja",
+  "svibnja",
+  "lipnja",
+  "srpnja",
+  "kolovoza",
+  "rujna",
+  "listopada",
+  "studenoga",
+  "prosinca",
+];
+const WEEKDAYS = ["nedjelja", "ponedjeljak", "utorak", "srijeda", "četvrtak", "petak", "subota"];
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+
+/** "petak, 11. prosinca 2026." */
+export function formatDayLong(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  const weekday = WEEKDAYS[new Date(utcMs(key)).getUTCDay()];
+  return `${weekday}, ${d}. ${MONTHS_GEN[m - 1]} ${y}.`;
+}
+
+/** "11 XII 2026", the way a rubber date stamp prints it. */
+export function formatDayStamp(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return `${d} ${ROMAN[m - 1]} ${y}`;
 }

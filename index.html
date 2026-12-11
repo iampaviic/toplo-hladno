@@ -2,100 +2,146 @@
 <html lang="hr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>Toplo-Hladno · pogodi grad i županiju dana</title>
     <meta
       name="description"
       content="Dnevna geografska igra: pogodi tajanstveni hrvatski grad i županiju. Što je pokušaj bliže, to je boja toplija."
     />
-    <meta name="theme-color" content="#f5f1e8" />
+    <meta name="theme-color" content="#f7f1de" />
+    <meta name="color-scheme" content="light" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='24' y='4' width='16' height='40' rx='8' fill='%23fff' stroke='%23333' stroke-width='3'/%3E%3Ccircle cx='32' cy='48' r='12' fill='%23e8590c' stroke='%23333' stroke-width='3'/%3E%3Crect x='28.5' y='18' width='7' height='30' rx='3.5' fill='%23e8590c'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='3' fill='%23f7f1de' stroke='%2338271c' stroke-width='4'/%3E%3Crect x='9' y='9' width='46' height='46' fill='none' stroke='%2338271c' stroke-width='1.5'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23f09b48' stroke='%23ae2e2a' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%2338271c'/%3E%3C/svg%3E"
     />
   </head>
   <body>
-    <div class="app">
-      <header class="topbar">
-        <button class="icon-btn" id="btn-help" type="button" aria-label="Kako se igra" title="Kako se igra">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8v.6" /><circle cx="12" cy="17.2" r=".6" class="dot" /></svg>
-        </button>
-        <h1 class="logo"><span class="logo-toplo">Toplo</span><span class="logo-dash">-</span><span class="logo-hladno">Hladno</span></h1>
-        <div class="top-actions">
-          <button class="icon-btn" id="btn-stats" type="button" aria-label="Statistika" title="Statistika">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6" /></svg>
-          </button>
-          <button class="icon-btn" id="btn-settings" type="button" aria-label="Postavke" title="Postavke">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></svg>
-          </button>
-        </div>
+    <svg class="defs" aria-hidden="true" focusable="false">
+      <defs>
+        <!-- Uneven rubber-stamp ink: noise punches small gaps, then wobbles the edge. -->
+        <filter id="ink" x="-8%" y="-8%" width="116%" height="116%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="7" result="noise" />
+          <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 2.15" result="holes" />
+          <feComposite in="SourceGraphic" in2="holes" operator="in" result="inked" />
+          <feDisplacementMap in="inked" in2="noise" scale="1.4" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <!-- Watercolour edge for guessed areas. -->
+        <filter id="wash" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="2" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <!-- High-contrast answer: ink hatching instead of green. -->
+        <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" fill="#f7f1de" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#38271c" stroke-width="2.4" />
+        </pattern>
+      </defs>
+    </svg>
+
+    <div class="page">
+      <header class="running-head">
+        <span class="wordmark">Toplo<span class="wm-dash">-</span>Hladno</span>
+        <button class="head-menu" id="btn-menu" type="button" aria-expanded="false" aria-controls="head-links">Izbornik</button>
+        <nav class="head-links" id="head-links" aria-label="Izbornik">
+          <button type="button" id="btn-help">Pravila</button>
+          <button type="button" id="btn-stats">Statistika</button>
+          <button type="button" id="btn-settings">Postavke</button>
+        </nav>
       </header>
 
-      <nav class="tabs" role="tablist" aria-label="Igre">
-        <a class="tab" role="tab" href="#/grad" data-mode="grad">Grad dana</a>
-        <a class="tab" role="tab" href="#/zupanija" data-mode="zupanija">Županija dana</a>
-      </nav>
+      <main class="layout">
+        <div class="panel">
+          <nav class="modes" aria-label="Igre">
+            <a href="#/grad" data-mode="grad">Grad dana<span class="done" hidden>riješeno</span></a>
+            <a href="#/zupanija" data-mode="zupanija">Županija dana<span class="done" hidden>riješeno</span></a>
+          </nav>
 
-      <main class="game">
-        <section class="controls">
-          <div class="practice-banner" id="practice-banner" hidden>
-            <span>Vježba: ne ulazi u statistiku</span>
-            <span class="practice-actions">
-              <button type="button" class="chip" id="btn-new-practice">Nova vježba</button>
-              <button type="button" class="chip" id="btn-exit-practice">Dnevna igra</button>
-            </span>
+          <p class="practice" id="practice" hidden>
+            <span class="practice-tag">Vježba</span>
+            <span class="practice-note">ne ulazi u statistiku</span>
+            <button type="button" class="text-btn" id="btn-new-practice">Nova vježba</button>
+            <button type="button" class="text-btn" id="btn-exit-practice">Dnevna igra</button>
+          </p>
+
+          <h1 class="title" id="title"></h1>
+          <p class="meta" id="meta"></p>
+
+          <section class="result" id="result" tabindex="-1" hidden></section>
+
+          <div class="dock" id="dock">
+            <form class="guess" id="guess-form" autocomplete="off">
+              <label for="guess-input" id="guess-label">Tvoj pokušaj</label>
+              <div class="row">
+                <div class="combo">
+                  <input
+                    id="guess-input"
+                    type="text"
+                    inputmode="search"
+                    enterkeyhint="go"
+                    autocapitalize="words"
+                    spellcheck="false"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="suggestions"
+                    aria-describedby="message"
+                  />
+                  <ul class="suggestions" id="suggestions" role="listbox" aria-labelledby="guess-label" hidden></ul>
+                </div>
+                <button type="submit" class="btn btn-ink" id="btn-guess">Pogodi</button>
+              </div>
+            </form>
+            <p class="message" id="message" role="status" aria-live="polite"></p>
+            <p class="feedback" id="feedback" aria-live="polite"></p>
+            <p class="closest" id="closest"></p>
           </div>
-          <p class="prompt" id="prompt"></p>
-          <form class="guess-form" id="guess-form" autocomplete="off">
-            <div class="combo">
-              <input
-                id="guess-input"
-                type="text"
-                inputmode="search"
-                enterkeyhint="go"
-                autocapitalize="words"
-                spellcheck="false"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-expanded="false"
-                aria-controls="suggestions"
-                aria-label="Tvoj pokušaj"
-              />
-              <ul class="suggestions" id="suggestions" role="listbox" hidden></ul>
+
+          <section class="gazetteer" aria-labelledby="kazalo-title">
+            <header>
+              <h2 id="kazalo-title">Kazalo</h2>
+              <button type="button" class="text-btn" id="btn-sort" hidden></button>
+            </header>
+            <ol id="guess-list"></ol>
+            <p class="empty-hint" id="empty-hint"></p>
+          </section>
+        </div>
+
+        <section class="plate" aria-label="Karta">
+          <div class="plate-inner">
+            <div class="map-area">
+              <div class="map" id="map"></div>
+              <svg class="north" viewBox="0 0 34 56" aria-hidden="true">
+                <text x="17" y="11" text-anchor="middle">S</text>
+                <path d="M17 15 L23 46 L17 41 Z" class="north-dark" />
+                <path d="M17 15 L11 46 L17 41 Z" class="north-light" />
+              </svg>
+              <div class="zoom">
+                <button type="button" id="zoom-in" aria-label="Povećaj kartu">+</button>
+                <button type="button" id="zoom-out" aria-label="Smanji kartu">−</button>
+                <button type="button" id="zoom-reset" aria-label="Prikaži cijelu Hrvatsku" title="Cijela Hrvatska"></button>
+              </div>
+              <div class="tooltip" id="tooltip" hidden></div>
             </div>
-            <button type="submit" class="btn btn-primary" id="btn-guess">Pogodi</button>
-          </form>
-          <p class="message" id="message" role="status" aria-live="polite"></p>
-          <div class="win" id="win" hidden></div>
-        </section>
-
-        <section class="map-wrap" aria-label="Karta Hrvatske">
-          <div class="map" id="map"></div>
-          <div class="zoom-ctrls">
-            <button type="button" class="icon-btn small" id="zoom-in" aria-label="Povećaj">+</button>
-            <button type="button" class="icon-btn small" id="zoom-out" aria-label="Smanji">−</button>
-            <button type="button" class="icon-btn small" id="zoom-reset" aria-label="Cijela karta">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
-            </button>
+            <div class="legend" id="legend">
+              <h3>Tumač</h3>
+              <div class="leg-ramp">
+                <div class="ramp" id="legend-ramp" aria-hidden="true"></div>
+                <div class="ramp-labels"><span>hladno</span><span>mlako</span><span>toplo</span><span>vruće</span><span>pogodak</span></div>
+              </div>
+              <div class="legend-syms" aria-hidden="true">
+                <svg class="sym-city" width="22" height="10"><circle cx="11" cy="5" r="2" /></svg>
+                <span class="sym-city">grad</span>
+                <svg width="22" height="10"><line class="sym-border" x1="0" x2="22" y1="5" y2="5" /></svg>
+                <span>granica županije</span>
+              </div>
+              <svg class="scale" id="legend-scale" height="26" role="img"></svg>
+            </div>
           </div>
-          <div class="legend" aria-hidden="true">
-            <span>hladno</span><span class="legend-bar" id="legend-bar"></span><span>toplo</span>
-          </div>
-          <div class="tooltip" id="tooltip" hidden></div>
-        </section>
-
-        <section class="guesses" aria-label="Tvoji pokušaji">
-          <div class="guesses-head">
-            <span class="closest" id="closest"></span>
-            <button type="button" class="link-btn" id="btn-sort"></button>
-          </div>
-          <ol class="guess-list" id="guess-list"></ol>
-          <p class="empty-hint" id="empty-hint"></p>
         </section>
       </main>
 
-      <footer class="footer">
-        <button type="button" class="link-btn" id="btn-info">O igri i izvorima podataka</button>
+      <footer class="colophon">
+        <button type="button" class="text-btn" id="btn-info">O igri i izvorima podataka</button>
       </footer>
     </div>
 
@@ -103,9 +149,7 @@
       <div class="modal-inner">
         <header class="modal-head">
           <h2 id="modal-title"></h2>
-          <button type="button" class="icon-btn" id="modal-close" aria-label="Zatvori">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
+          <button type="button" class="text-btn" id="modal-close">Zatvori</button>
         </header>
         <div class="modal-body" id="modal-body"></div>
       </div>

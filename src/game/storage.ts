@@ -34,11 +34,18 @@ export interface Stats {
 }
 
 export interface Settings {
-  night: boolean;
   highContrast: boolean;
   suggestions: boolean;
-  seenHelp: boolean;
 }
+
+/** One solved daily puzzle. `guesses` is null for days rebuilt from old stats. */
+export interface DayRecord {
+  count: number;
+  guesses: string[] | null;
+}
+
+/** Solved daily puzzles by day key, per mode. Practice games are never recorded. */
+export type History = Record<string, Partial<Record<ModeKey, DayRecord>>>;
 
 export const emptyStats = (): Stats => ({
   gamesWon: 0,
@@ -63,10 +70,15 @@ export const storage = {
     save(`${mode}:stats`, stats);
   },
   loadSettings(): Settings {
-    const prefersDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
-    return load<Settings>("settings", { night: prefersDark, highContrast: false, suggestions: true, seenHelp: false });
+    return load<Settings>("settings", { highContrast: false, suggestions: true });
   },
   saveSettings(s: Settings): void {
     save("settings", s);
+  },
+  loadHistory(): History {
+    return load<History>("history", {});
+  },
+  saveHistory(h: History): void {
+    save("history", h);
   },
 };
