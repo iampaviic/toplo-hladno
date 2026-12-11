@@ -36,6 +36,7 @@ export interface Stats {
 export interface Settings {
   highContrast: boolean;
   suggestions: boolean;
+  sound: boolean;
 }
 
 /** One solved daily puzzle. `guesses` is null for days rebuilt from old stats. */
@@ -70,7 +71,7 @@ export const storage = {
     save(`${mode}:stats`, stats);
   },
   loadSettings(): Settings {
-    return load<Settings>("settings", { highContrast: false, suggestions: true });
+    return load<Settings>("settings", { highContrast: false, suggestions: true, sound: true });
   },
   saveSettings(s: Settings): void {
     save("settings", s);

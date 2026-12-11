@@ -1,34 +1,15 @@
-import type { Feature, FeatureCollection, MultiLineString, MultiPolygon, Polygon } from "geojson";
+import type { Feature, Polygon } from "geojson";
 import { geoArea, geoCentroid, geoDistance, geoGraticule, geoMercator, geoPath, type GeoProjection } from "d3-geo";
 import { select, type Selection } from "d3-selection";
 import "d3-transition";
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from "d3-zoom";
-import { feature, merge, mesh } from "topojson-client";
-import type { GeometryCollection, Topology } from "topojson-specification";
-import topoData from "../data/map.topo.json";
 import { cities, cityById } from "../game/data";
 import type { ModeKey } from "../game/modes";
 import { reducedMotion } from "./dom";
+import { type Area, type CountyProps, type LauProps, coast, countiesFC, countyBorders, land, lau, lauByCity, neighbours } from "./geo";
 
-type LauProps = { id: string; name: string; county: string; city: string | null };
-type CountyProps = { county: string };
-type NbProps = { id: string; name: string };
-type Area<P> = Feature<Polygon | MultiPolygon, P>;
 type LonLat = [number, number];
 type Box = [number, number, number, number];
-
-const topo = topoData as unknown as Topology<{
-  lau: GeometryCollection<LauProps>;
-  counties: GeometryCollection<CountyProps>;
-  neighbours: GeometryCollection<NbProps>;
-}>;
-
-const lau = feature(topo, topo.objects.lau) as FeatureCollection<Polygon | MultiPolygon, LauProps>;
-const countiesFC = feature(topo, topo.objects.counties) as FeatureCollection<Polygon | MultiPolygon, CountyProps>;
-const neighbours = feature(topo, topo.objects.neighbours) as FeatureCollection<Polygon | MultiPolygon, NbProps>;
-const land = merge(topo, topo.objects.lau.geometries as unknown as Parameters<typeof merge>[1]);
-const coast = mesh(topo, topo.objects.lau, (a, b) => a === b) as MultiLineString;
-const countyBorders = mesh(topo, topo.objects.counties, (a, b) => a !== b) as MultiLineString;
 
 /** Neighbour shapes are clipped to this box (scripts/build-data.ts): never let its edge show. */
 const DATA_BOX = { west: 12.4, south: 41.7, east: 20.6, north: 47.2 };
@@ -98,7 +79,6 @@ export class GameMap {
   private h = 0;
   private mode: ModeKey = "grad";
   private marks: MapMark[] = [];
-  private lauByCity = new Map<string, Area<LauProps>>();
   private countyFeature = new Map<string, Area<CountyProps>>();
   private countyAnchor = new Map<string, LonLat>();
   private overlayQueued = false;
@@ -110,7 +90,6 @@ export class GameMap {
     private tooltip: HTMLElement,
     private scaleBar: SVGSVGElement,
   ) {
-    for (const f of lau.features) if (f.properties.city) this.lauByCity.set(f.properties.city, f);
     for (const f of countiesFC.features) {
       this.countyFeature.set(f.properties.county, f);
       this.countyAnchor.set(f.properties.county, geoCentroid(mainPart(f)) as LonLat);
@@ -272,7 +251,7 @@ export class GameMap {
   // ---------------------------------------------------------------- internals
 
   private featureFor(id: string): Area<LauProps | CountyProps> | undefined {
-    return this.mode === "grad" ? this.lauByCity.get(id) : this.countyFeature.get(id);
+    return this.mode === "grad" ? lauByCity.get(id) : this.countyFeature.get(id);
   }
 
   /** Fit Croatia to the plate, then grow until the data box covers it (no bare clip edges). */

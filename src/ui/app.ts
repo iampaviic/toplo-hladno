@@ -1,6 +1,7 @@
 import { dailyAnswer, randomAnswer } from "../game/answer";
 import { BANDS, SOLVED_LINE, SOLVED_WASH, bandFill, fillFor, heatBand, lineFor } from "../game/colour";
 import { addDays, dayKey, formatDay, formatDayLong, formatDayShort, formatDayStamp, puzzleNumber, secondsUntilNextDay } from "../game/dates";
+import { answerOn, collected, honours, newHonours } from "../game/collection";
 import { formatKm } from "../game/distance";
 import { MODES, type ModeDef, type ModeItem, type ModeKey } from "../game/modes";
 import { shareOrCopy, shareText } from "../game/share";
@@ -9,6 +10,8 @@ import { emptyStats, storage, type History, type Settings } from "../game/storag
 import { $, h, toast } from "./dom";
 import { GameMap, countrySilhouette, type MapMark } from "./map";
 import { Modal } from "./modal";
+import { renderPassport } from "./passport";
+import { Sound } from "./sound";
 
 interface Session {
   mode: ModeDef;
@@ -40,6 +43,8 @@ export class App {
   private suggestIndex = -1;
   private suggestionItems: ModeItem[] = [];
   private countdownTimer?: number;
+  private sound = new Sound(this.settings.sound);
+  private stopPassport?: () => void;
 
   private input = $<HTMLInputElement>("#guess-input");
   private suggestions = $<HTMLUListElement>("#suggestions");
@@ -55,17 +60,53 @@ export class App {
     $("#zoom-reset").innerHTML = `<svg viewBox="0 0 26 22" aria-hidden="true"><path d="${countrySilhouette(26, 22)}"/></svg>`;
     this.applyTheme();
     this.bind();
-    this.route();
+    this.route(false);
     window.setInterval(() => this.checkNewDay(), 30_000);
     document.addEventListener("visibilitychange", () => this.checkNewDay());
   }
 
   // ---------------------------------------------------------------- game flow
 
-  private route(): void {
+  /** `byUser`: the player navigated (sounds allowed), as opposed to the first load. */
+  private route(byUser: boolean): void {
+    if (location.hash.includes("putovnica")) return this.showPassport(byUser);
     const key: ModeKey = location.hash.includes("zupanija") ? "zupanija" : "grad";
-    if (this.s && this.s.mode.key === key && !this.s.practice) return;
+    const fromPassport = this.hidePassport();
+    // Back from the passport to the same game: keep it as it was, practice included.
+    if (this.s && this.s.mode.key === key && (fromPassport || !this.s.practice)) return;
     this.startDaily(key);
+  }
+
+  private showPassport(byUser: boolean): void {
+    this.closeSuggestions();
+    this.stopPassport?.();
+    const host = $("#passport");
+    $("main.layout").hidden = true;
+    host.hidden = false;
+    document.documentElement.dataset.view = "putovnica";
+    $("#lnk-passport").setAttribute("aria-current", "page");
+    this.stopPassport = renderPassport(host, this.history, {
+      onDay: (day) => this.openDay(day),
+      back: `#/${this.s?.mode.key ?? "grad"}`,
+    });
+    window.scrollTo(0, 0);
+    host.querySelector<HTMLElement>("h1")?.focus();
+    if (byUser) this.sound.play("page");
+  }
+
+  /** Returns whether the passport was open. */
+  private hidePassport(): boolean {
+    const host = $("#passport");
+    if (host.hidden) return false;
+    this.stopPassport?.();
+    this.stopPassport = undefined;
+    host.hidden = true;
+    host.replaceChildren();
+    $("main.layout").hidden = false;
+    delete document.documentElement.dataset.view;
+    $("#lnk-passport").removeAttribute("aria-current");
+    window.scrollTo(0, 0);
+    return true;
   }
 
   private dailyAnswerId(mode: ModeDef, day: string): string {
@@ -126,12 +167,14 @@ export class App {
     if (!item) {
       this.notFound(text);
       this.shake();
+      this.sound.play("miss");
       return;
     }
     if (this.s.guesses.includes(item.id)) {
       this.say(`${item.name} je već u kazalu.`, "error");
       this.renderList(item.id);
       this.shake();
+      this.sound.play("miss");
       return;
     }
 
@@ -144,17 +187,24 @@ export class App {
     this.persist();
     this.render(item.id);
     if (this.s.won) this.onWin();
-    else this.map.frame(this.s.guesses, this.frameZoom());
+    else {
+      this.map.frame(this.s.guesses, this.frameZoom());
+      this.sound.play(heatBand(mode.distanceKm(item.id, this.s.answer), mode.maxKm));
+    }
   }
 
   private onWin(): void {
     const { mode, practice, day, guesses } = this.s;
+    let honoured = false;
     if (!practice) {
       storage.saveStats(mode.key, recordWin(storage.loadStats(mode.key), day, guesses.length));
+      const before = this.history;
       this.history = recordDay(this.history, mode.key, day, guesses);
       storage.saveHistory(this.history);
+      honoured = newHonours(before, this.history).length > 0;
       this.renderTabs();
     }
+    this.sound.win(honoured);
     this.renderResult(true);
     this.frameWin();
     $("#result").focus();
@@ -355,6 +405,7 @@ export class App {
         h("div", {}, h("dt", {}, "prosjek"), h("dd", {}, fmtNum(averageGuesses(stats)))),
       ),
       this.dayStrip(mode.key, day),
+      this.collectionNote(mode.key, answer, day),
       h(
         "div",
         { class: "actions" },
@@ -366,6 +417,16 @@ export class App {
       h("p", { class: "next" }, `${mode.nextLabel} za `, countdown),
     );
     box.replaceChildren(...parts.filter((p): p is Node => !!p));
+  }
+
+  /** What this win added to the passport, with a way there. */
+  private collectionNote(key: ModeKey, answer: string, day: string): HTMLElement | false {
+    const mine = collected(this.history, key);
+    const bits: string[] = [];
+    if (mine.get(answer) === day) bits.push(key === "zupanija" ? "Novi pečat u putovnici." : `Novi grad u tvom atlasu, ${mine.size} od 128.`);
+    for (const x of honours(this.history)) if (x.day === day) bits.push(`Novo odličje: ${x.name}.`);
+    if (!bits.length) return false;
+    return h("p", { class: "result-note" }, bits.join(" "), " ", h("a", { class: "text-btn", href: "#/putovnica" }, "Otvori putovnicu"));
   }
 
   private dayStrip(key: ModeKey, today: string, caption = "zadnjih 14 dana"): HTMLElement {
@@ -491,7 +552,7 @@ export class App {
     });
     this.input.addEventListener("blur", () => window.setTimeout(() => this.closeSuggestions(), 100));
 
-    window.addEventListener("hashchange", () => this.route());
+    window.addEventListener("hashchange", () => this.route(true));
     $("#btn-sort").addEventListener("click", () => {
       this.sortByDistance = !this.sortByDistance;
       this.renderList();
@@ -519,6 +580,7 @@ export class App {
     item("#btn-help", () => this.openHelp());
     item("#btn-stats", () => this.openStats());
     item("#btn-settings", () => this.openSettings());
+    $("#lnk-passport").addEventListener("click", () => setMenu(false));
 
     $("#btn-info").addEventListener("click", () => this.openInfo());
     $("#btn-new-practice").addEventListener("click", () => this.startPractice());
@@ -533,6 +595,9 @@ export class App {
   private updateSettings(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
     storage.saveSettings(this.settings);
+    this.sound.enabled = this.settings.sound;
+    // Turning sound on plays a sample, so the player knows what to expect and how loud.
+    if (patch.sound) this.sound.play("toplo");
     this.applyTheme();
     if (this.s) this.render();
   }
@@ -571,22 +636,60 @@ export class App {
 
   // ---------------------------------------------------------------- modals
 
+  /** One guess as a static row: swatch, name, heat word (rules example, day records). */
+  private heatRow(mode: ModeDef, id: string, answer: string): HTMLElement {
+    const item = mode.items.find((i) => i.id === id)!;
+    const isAnswer = id === answer;
+    const km = mode.distanceKm(id, answer);
+    const fill = isAnswer ? (this.settings.highContrast ? HATCH_CSS : SOLVED_WASH) : fillFor(km, mode.maxKm, this.settings);
+    return h(
+      "li",
+      { class: isAnswer ? "answer" : "" },
+      this.swatch(fill),
+      h("span", { class: "nm" }, item.name),
+      h("span", { class: "lead" }),
+      h("span", { class: "hw" }, isAnswer ? "pogodak" : heatBand(km, mode.maxKm)),
+    );
+  }
+
+  /** The record of one solved day: answers, attempts and the guesses in order. */
+  private openDay(day: string): void {
+    const sections = MODE_KEYS.flatMap((k) => {
+      const rec = this.history[day]?.[k];
+      const answer = answerOn(this.history, k, day);
+      if (!rec || !answer) return [];
+      const mode = MODES[k];
+      const item = mode.items.find((i) => i.id === answer)!;
+      return [
+        h(
+          "section",
+          { class: "day-entry" },
+          h("h3", {}, `${mode.tab} br. ${puzzleNumber(day)}`),
+          h("p", {}, h("b", {}, item.name), rec.count === 1 ? ", iz prve." : `, pogođeno iz ${rec.count}. pokušaja.`),
+          rec.guesses
+            ? h("ol", { class: "example" }, ...rec.guesses.map((id) => this.heatRow(mode, id, answer)))
+            : h("p", { class: "muted" }, "Popis pokušaja za ovaj dan nije sačuvan."),
+        ),
+      ];
+    });
+    const earned = honours(this.history)
+      .filter((x) => x.day === day)
+      .map((x) => x.name);
+    const title = formatDayLong(day);
+    this.modal.open(
+      title[0].toUpperCase() + title.slice(1),
+      h(
+        "div",
+        {},
+        ...sections,
+        earned.length > 0 && h("p", { class: "muted" }, `${earned.length === 1 ? "Odličje" : "Odličja"} tog dana: ${earned.join(", ")}.`),
+      ),
+    );
+  }
+
   private openHelp(): void {
     const grad = MODES.grad;
-    const example = (id: string) => {
-      const item = grad.items.find((i) => i.id === id)!;
-      const isAnswer = id === "pazin";
-      const km = grad.distanceKm(id, "pazin");
-      const fill = isAnswer ? (this.settings.highContrast ? HATCH_CSS : SOLVED_WASH) : fillFor(km, grad.maxKm, this.settings);
-      return h(
-        "li",
-        { class: isAnswer ? "answer" : "" },
-        this.swatch(fill),
-        h("span", { class: "nm" }, item.name),
-        h("span", { class: "lead" }),
-        h("span", { class: "hw" }, isAnswer ? "pogodak" : heatBand(km, grad.maxKm)),
-      );
-    };
+    const example = (id: string) => this.heatRow(grad, id, "pazin");
     this.modal.open(
       "Pravila",
       h(
@@ -627,7 +730,8 @@ export class App {
         if (Object.keys(rest).length) history[day] = rest;
       }
       storage.saveHistory((this.history = history));
-      this.render();
+      if (this.s) this.render();
+      if (!$("#passport").hidden) this.showPassport(false);
       this.openStats();
     };
 
@@ -669,6 +773,44 @@ export class App {
       ),
     );
 
+    // Dnevnik: the last solved days, one row each, every row opens that day's record.
+    const solvedDays = Object.keys(this.history)
+      .filter((d) => MODE_KEYS.some((k) => this.history[d][k]))
+      .sort()
+      .reverse()
+      .slice(0, 10);
+    const cell = (d: string, k: ModeKey) => {
+      const rec = this.history[d][k];
+      const answer = answerOn(this.history, k, d);
+      if (!rec || !answer) return h("td", { class: "none" }, "nije riješeno");
+      const item = MODES[k].items.find((i) => i.id === answer)!;
+      return h("td", {}, k === "zupanija" ? item.aliases[0] : item.name, h("span", { class: "n" }, String(rec.count)));
+    };
+    const diary =
+      solvedDays.length > 0 &&
+      h(
+        "table",
+        { class: "diary" },
+        h("caption", {}, "Dnevnik"),
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Dan"), ...MODE_KEYS.map((k) => h("th", { scope: "col" }, MODES[k].tab)))),
+        h(
+          "tbody",
+          {},
+          ...solvedDays.map((d) =>
+            h(
+              "tr",
+              {},
+              h(
+                "th",
+                { scope: "row" },
+                h("button", { type: "button", class: "text-btn", onclick: () => this.openDay(d), "aria-label": `${formatDayLong(d)}: prikaži dan` }, formatDayShort(d)),
+              ),
+              ...MODE_KEYS.map((k) => cell(d, k)),
+            ),
+          ),
+        ),
+      );
+
     this.modal.open(
       "Statistika",
       h(
@@ -676,6 +818,7 @@ export class App {
         {},
         table,
         ...MODE_KEYS.map((k) => this.dayStrip(k, today, `${MODES[k].tab}, zadnjih 14 dana`)),
+        diary,
         h("p", { class: "countdown" }, "Nova zagonetka za ", countdown),
       ),
       () => window.clearInterval(timer),
@@ -683,7 +826,7 @@ export class App {
   }
 
   private openSettings(): void {
-    const toggle = (label: string, hint: string, key: "highContrast" | "suggestions") =>
+    const toggle = (label: string, hint: string, key: "highContrast" | "suggestions" | "sound") =>
       h(
         "label",
         { class: "setting" },
@@ -695,7 +838,7 @@ export class App {
         h("span", { class: "setting-label" }, label),
         h("span", { class: "setting-hint" }, hint),
       );
-    const mode = this.s.mode;
+    const mode = this.s?.mode ?? MODES.grad;
     this.modal.open(
       "Postavke",
       h(
@@ -703,6 +846,7 @@ export class App {
         {},
         toggle("Visoki kontrast", "Sive nijanse i šrafura umjesto boja, za lakše razlikovanje.", "highContrast"),
         toggle("Prijedlozi pri upisu", "Popis gradova ili županija dok tipkaš.", "suggestions"),
+        toggle("Zvukovi", "Kratki zvukovi za pokušaje, pečat i odličja.", "sound"),
         h("h3", {}, "Vježba"),
         h("p", { class: "muted" }, "Nasumična zagonetka koja se ne broji u statistiku. Igraj koliko želiš."),
         h(
@@ -715,6 +859,11 @@ export class App {
               class: "btn btn-ink",
               onclick: () => {
                 this.modal.close();
+                if (!this.s || !$("#passport").hidden) {
+                  // Leave the passport without a hashchange, so the practice game isn't replaced by the daily one.
+                  history.pushState(null, "", `#/${mode.key}`);
+                  this.route(true);
+                }
                 this.startPractice();
               },
             },

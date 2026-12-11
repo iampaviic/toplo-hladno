@@ -22,6 +22,9 @@
   --error: oklch(48% 0.15 25);
   --solved: oklch(52% 0.1 158);
   --stamp-red: oklch(48% 0.15 25);
+  --stamp-blue: oklch(42% 0.09 262);
+  --stamp-green: oklch(46% 0.09 160);
+  --stamp-violet: oklch(42% 0.09 310);
 
   --serif: "Alegreya", Georgia, serif;
   --serif-sc: "Alegreya SC", "Alegreya", Georgia, serif;
@@ -136,11 +139,12 @@ button {
   gap: 26px;
 }
 
-.head-links button,
+.head-links > *,
 .head-menu {
   padding: 4px 0;
   border: 0;
   background: none;
+  text-decoration: none;
   font-family: var(--sans-sc);
   font-weight: 500;
   font-size: 0.98rem;
@@ -148,7 +152,8 @@ button {
   color: var(--ink-soft);
 }
 
-.head-links button:hover,
+.head-links > :hover,
+.head-links > [aria-current="page"],
 .head-menu:hover {
   color: var(--ink);
   text-decoration: underline;
@@ -1404,9 +1409,342 @@ button {
   }
 }
 
+/* ------------------------------------------------------------ win note, diary */
+
+.result-note {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+}
+
+.result-note .text-btn {
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+.diary {
+  width: 100%;
+  margin-top: 22px;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.diary caption {
+  margin-bottom: 4px;
+  text-align: left;
+  font-family: var(--serif-sc);
+  font-weight: 700;
+  font-size: 1.02rem;
+  letter-spacing: 0.08em;
+}
+
+.diary th,
+.diary td {
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.diary thead th {
+  font-family: var(--sans-sc);
+  font-weight: 500;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  border-bottom-color: var(--ink);
+}
+
+.diary tbody th {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.diary td {
+  font-family: var(--serif);
+  font-weight: 700;
+}
+
+.diary td .n {
+  margin-left: 6px;
+  font-family: var(--sans);
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.diary td.none {
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.day-entry + .day-entry {
+  margin-top: 8px;
+}
+
+/* ------------------------------------------------------------ passport */
+
+.passport-view {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-bottom: 32px;
+}
+
+.pp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.pp-head .title {
+  order: 0;
+  margin: 0;
+}
+
+.pp-head .title:focus {
+  outline: none;
+}
+
+.passport {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+  margin: 4px;
+  /* The spine: a soft fold down the middle. */
+  background:
+    linear-gradient(90deg, transparent 47%, oklch(40% 0.04 60 / 0.1) 50%, transparent 53%),
+    var(--paper-light);
+}
+
+.pp-page {
+  position: relative;
+  padding: 26px 34px 52px;
+  /* Guilloche-like waves, the security print of a passport page. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='24'%3E%3Cpath d='M0 12 C20 2 60 22 80 12 S140 2 160 12' fill='none' stroke='%23a99470' stroke-opacity='0.16' stroke-width='0.8'/%3E%3C/svg%3E");
+}
+
+.pp-page h2 {
+  margin: 0;
+  font-family: var(--serif-sc);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.16em;
+  text-align: center;
+}
+
+.pp-page h2 + .pp-count {
+  margin: 2px 0 20px;
+}
+
+.pp-count {
+  text-align: center;
+  font-family: var(--sans-sc);
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+}
+
+.pp-page .honours {
+  margin-top: 14px;
+}
+
+.pp-hint {
+  margin: 18px auto 0;
+  max-width: 36ch;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.pp-folio {
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.stamps,
+.honours {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stamps {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px 10px;
+}
+
+.honours {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 12px;
+}
+
+.stamp,
+.stamp > button,
+.honour,
+.honour > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.stamp > button,
+.honour > button {
+  width: 100%;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.stamp-art,
+.seal-art {
+  display: block;
+  color: var(--rule);
+}
+
+.stamp-art svg {
+  display: block;
+  width: 84px;
+  height: 84px;
+  overflow: visible;
+}
+
+.seal-art svg {
+  display: block;
+  width: 78px;
+  height: 78px;
+  overflow: visible;
+}
+
+.stamp-art text {
+  font-family: var(--sans-sc);
+  font-weight: 700;
+  font-size: 9px;
+  letter-spacing: 0.6px;
+  fill: currentColor;
+}
+
+.seal-art .num {
+  font-family: var(--serif);
+  font-weight: 800;
+  fill: currentColor;
+}
+
+.stamp-art .ghost {
+  fill: oklch(90% 0.02 85);
+  stroke: var(--rule);
+  stroke-width: 0.8;
+}
+
+.stamp .nm {
+  margin-top: 4px;
+  font-weight: 500;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+
+.stamp.locked .nm {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.honour b {
+  margin-top: 4px;
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+.honour span:not(.seal-art) {
+  font-size: 0.8rem;
+  line-height: 1.25;
+  color: var(--ink-soft);
+}
+
+.honour.locked b {
+  color: var(--ink-soft);
+}
+
+.stamp > button:hover .nm,
+.honour > button:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.atlas-map {
+  position: relative;
+  height: 250px;
+  margin: 0 0 22px;
+}
+
+.atlas-map svg {
+  display: block;
+}
+
+.atlas-map .a-land {
+  fill: var(--land);
+  stroke: var(--ink);
+  stroke-width: 0.8;
+}
+
+.atlas-map .a-county {
+  fill: none;
+  stroke: var(--border-red);
+  stroke-width: 0.7;
+  stroke-dasharray: 5 2 1 2;
+  stroke-opacity: 0.45;
+}
+
+.atlas-map .a-dot {
+  fill: var(--rule);
+}
+
+.atlas-map .a-dot.on {
+  fill: var(--ink);
+}
+
+.atlas-map .m-label {
+  font-size: 11px;
+  stroke-width: 3px;
+}
+
 /* ------------------------------------------------------------ mobile */
 
 @media (max-width: 860px) {
+  .passport {
+    grid-template-columns: 1fr;
+    background: var(--paper-light);
+  }
+
+  .pp-page {
+    padding: 22px 14px 52px;
+  }
+
+  .pp-page + .pp-page {
+    border-top: 1px solid var(--rule);
+  }
+
+  .stamps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .atlas-map {
+    height: 220px;
+  }
+
   :root {
     font-size: 16px;
   }
@@ -1446,7 +1784,7 @@ button {
     display: flex;
   }
 
-  .head-links button {
+  .head-links > * {
     padding: 10px 16px;
     text-align: left;
   }
